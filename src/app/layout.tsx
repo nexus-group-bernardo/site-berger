@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Saira, JetBrains_Mono } from "next/font/google";
+import { Saira } from "next/font/google";
 import "./globals.css";
 import { site, services, fullAddress } from "@/config/site";
 
@@ -10,21 +10,14 @@ const saira = Saira({
   display: "swap",
 });
 
-const mono = JetBrains_Mono({
-  variable: "--font-mono-face",
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  display: "swap",
-});
-
 const description =
-  "Martelinho de ouro, reparo de arranhões, espelhamento, lavagem e higienização interna no Sarandi, Zona Norte de Porto Alegre. Atendemos serviços de seguradoras. " +
+  "Funilaria e pintura, martelinho de ouro, polimento e espelhamento no Sarandi, Zona Norte de Porto Alegre. Atendemos serviços de seguradoras. " +
   site.slogan;
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: "Berger Estética Automotiva | Martelinho de ouro e polimento em Porto Alegre",
+    default: "Berger Estética Automotiva | Funilaria, martelinho de ouro e polimento em Porto Alegre",
     template: "%s | Berger Estética Automotiva",
   },
   description,
@@ -40,7 +33,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07080a",
+  themeColor: "#0a0b0d",
   colorScheme: "dark",
 };
 
@@ -89,7 +82,7 @@ function jsonLd() {
     },
   };
   if (a.geo) data.geo = { "@type": "GeoCoordinates", latitude: a.geo.lat, longitude: a.geo.lng };
-  if (site.logo) data.logo = `${site.url}${site.logo}`;
+  data.logo = `${site.url}${site.logo.src}`;
   if (site.hours.length)
     data.openingHoursSpecification = site.hours.map((h) => ({
       "@type": "OpeningHoursSpecification",
@@ -102,7 +95,7 @@ function jsonLd() {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${saira.variable} ${mono.variable} antialiased`}>
+    <html lang="pt-BR" className={`${saira.variable} antialiased`}>
       <body className="min-h-dvh bg-ink text-chalk">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd() }} />
         {children}

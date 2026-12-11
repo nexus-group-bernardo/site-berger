@@ -57,71 +57,56 @@ export const site = {
   hours: [] as { days: string[]; opens: string; closes: string }[],
 
   /**
-   * PENDENTE: o cliente atende "grandes seguradoras", mas não disse quais.
-   * Não inventar. Quando confirmado, liste os nomes (e logos autorizados).
+   * EXEMPLO, NÃO CONFIRMADO: seguradoras conhecidas só para montar o layout.
+   * Trocar pela lista real do cliente ANTES DE PUBLICAR. Com a lista vazia, o
+   * bloco some do site. Logos em preto com fundo transparente; são marcas
+   * registradas, confirmar a autorização de uso.
    */
-  insurers: [] as { name: string; logo?: string }[],
-
-  /** PENDENTE: fotos reais por serviço. Sem foto, o capítulo usa ilustração. */
-  servicePhotos: {
-    martelinho: [] as Photo[],
-    arranhoes: [] as Photo[],
-    espelhamento: [] as Photo[],
-    lavagem: [] as Photo[],
-    higienizacao: [] as Photo[],
-  },
+  insurers: [
+    { name: "Porto Seguro", logo: { src: "/seguradoras/porto.webp", width: 560, height: 128 } },
+    { name: "Bradesco Seguros", logo: { src: "/seguradoras/bradesco.webp", width: 560, height: 89 } },
+    { name: "Allianz", logo: { src: "/seguradoras/allianz.webp", width: 560, height: 139 } },
+    { name: "Tokio Marine", logo: { src: "/seguradoras/tokio-marine.webp", width: 560, height: 131 } },
+    { name: "HDI Seguros", logo: { src: "/seguradoras/hdi.webp", width: 549, height: 200 } },
+    { name: "Mapfre", logo: { src: "/seguradoras/mapfre.webp", width: 444, height: 200 } },
+    { name: "Zurich", logo: { src: "/seguradoras/zurich.webp", width: 560, height: 129 } },
+  ] as { name: string; logo?: { src: string; width: number; height: number } }[],
 
   /** PENDENTE: carros marcantes que passaram pela oficina (fotos reais). */
   hall: [] as HallEntry[],
 
   /**
-   * Logo oficial. PENDENTE: enviar o arquivo vetorial (SVG) ou PNG com fundo
-   * transparente e apontar aqui, ex.: "/brand/berger-logo.svg". Enquanto for
-   * null, o site usa uma assinatura tipográfica provisória.
+   * Logo recortada da imagem enviada pelo cliente (captura de tela), com fundo
+   * transparente. PENDENTE: trocar pelo arquivo vetorial (SVG) quando houver.
    */
-  logo: null as string | null,
+  logo: { src: "/brand/berger-logo.png", width: 1150, height: 553 },
 } as const;
 
+/**
+ * before/after: hoje são simulações em 3D. Ao receber fotos reais da oficina
+ * (mesmo ângulo, 4:3), basta trocar os caminhos e tirar o aviso em Services.tsx.
+ */
 export const services = [
   {
+    id: "funilaria",
+    name: "Funilaria e pintura",
+    body: "Reparos na lataria, lanternagem e pintura automotiva. Atendemos também serviços de seguradoras.",
+    before: "/servicos/m3-funilaria-antes.webp",
+    after: "/servicos/m3-funilaria-depois.webp",
+  },
+  {
     id: "martelinho",
-    number: "01",
     name: "Martelinho de ouro",
-    kicker: "Amassado sem pintura",
-    body: "Granizo, porta de estacionamento, batida leve. Quando a pintura está inteira, o amassado é trabalhado por dentro da peça, pouco a pouco, até a chapa voltar ao desenho de fábrica.",
-    detail: "A pintura original fica onde está.",
+    body: "Remoção de pequenos amassados sem precisar repintar. A pintura original do carro continua lá.",
+    before: "/servicos/m3-martelinho-antes.webp",
+    after: "/servicos/m3-martelinho-depois.webp",
   },
   {
-    id: "arranhoes",
-    number: "02",
-    name: "Reparo de arranhões",
-    kicker: "Risco, raspão, marca de garagem",
-    body: "Primeiro a gente mede até onde o risco chegou. Se ficou no verniz, sai no polimento. Se passou para a cor, a área é preparada e recebe o reparo localizado.",
-    detail: "Cada risco tem uma profundidade. O reparo segue ela.",
-  },
-  {
-    id: "espelhamento",
-    number: "03",
-    name: "Espelhamento",
-    kicker: "Polimento técnico",
-    body: "Lavagem, descontaminação e polimento em etapas, com politriz e compostos, para tirar marcas de lavagem, manchas e riscos finos. O reflexo volta a desenhar as luzes sem distorção.",
-    detail: "Você pode testar logo abaixo.",
-  },
-  {
-    id: "lavagem",
-    number: "04",
-    name: "Lavagem",
-    kicker: "Por fora, com cuidado",
-    body: "Lavagem detalhada da lataria, rodas e caixas de roda, com produtos próprios para pintura automotiva e secagem sem arrastar sujeira na superfície.",
-    detail: "Lavar direito também protege a pintura.",
-  },
-  {
-    id: "higienizacao",
-    number: "05",
-    name: "Higienização interna",
-    kicker: "Bancos, carpete, painel, teto",
-    body: "Limpeza profunda do interior: estofados, carpetes, forro, painel e saídas de ar. Tira sujeira acumulada, manchas e odores do dia a dia.",
-    detail: "O lado do carro em que você passa o tempo todo.",
+    id: "estetica",
+    name: "Estética e revitalização",
+    body: "Lavagem técnica, polimento, espelhamento e restauração visual para o carro voltar a brilhar.",
+    before: "/servicos/m3-estetica-antes.webp",
+    after: "/servicos/m3-estetica-depois.webp",
   },
 ] as const;
 

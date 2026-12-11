@@ -1,38 +1,26 @@
-import Wordmark from "@/components/ui/Wordmark";
+import Logo from "@/components/ui/Logo";
 import { fullAddress, site } from "@/config/site";
 
 export default function Footer() {
   return (
-    <footer className="border-t border-line">
-      <div className="hazard h-1 opacity-80" aria-hidden />
-      <div className="mx-auto grid max-w-[1400px] gap-10 px-5 py-14 sm:px-8 md:grid-cols-12">
-        <div className="md:col-span-5">
-          <Wordmark />
-          <p className="display mt-6 text-2xl text-chalk/90">{site.slogan}</p>
-        </div>
-        <div className="text-sm text-chalk/70 md:col-span-4">
-          <p>{fullAddress()}</p>
-          <p className="mt-2">
-            <a href={`tel:${site.phone.e164}`} className="hover:text-signal">
-              {site.phone.display}
-            </a>{" "}
-            ·{" "}
-            <a href={`https://wa.me/${site.whatsapp.number}`} target="_blank" rel="noopener" className="hover:text-signal">
-              WhatsApp {site.whatsapp.display}
-            </a>
-          </p>
-          <p className="mt-2">
-            <a href={site.instagram.url} target="_blank" rel="noopener" className="hover:text-signal">
-              Instagram {site.instagram.handle}
-            </a>
-          </p>
-        </div>
-        <div className="text-xs leading-relaxed text-steel md:col-span-3">
-          <p>
-            © {site.name}.
-          </p>
-          <p className="mt-2">Carro 3D e ilustrações desenhados em código para este site.</p>
-        </div>
+    <footer className="border-t border-line bg-ink">
+      <div className="wrap flex flex-col items-start gap-6 py-10 sm:flex-row sm:items-center sm:justify-between">
+        <Logo className="h-24" />
+        <p className="text-sm leading-relaxed text-steel sm:text-right">
+          {site.name}
+          <br />
+          {fullAddress()}
+          <br />
+          Modelo 3D:{" "}
+          <a href="https://sketchfab.com/3d-models/bmw-m3-competition-g80-0550ac4d2a3846b3bb75370eb8ef84c1" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-chalk">
+            BMW M3 Competition G80
+          </a>
+          , de SLBofficial, adaptado (
+          <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-chalk">
+            CC BY 4.0
+          </a>
+          )
+        </p>
       </div>
     </footer>
   );

@@ -1,69 +1,61 @@
 import Image from "next/image";
+import WhatsIcon from "@/components/ui/WhatsIcon";
 import { site, whatsappLink } from "@/config/site";
 
 const STEPS = [
-  { t: "Avise a seguradora", d: "Abra o sinistro pelo canal da sua seguradora. Guarde o número que ela passar." },
-  { t: "Chame a Berger", d: "Mande no WhatsApp o número do sinistro, as fotos e o que aconteceu." },
-  { t: "Vistoria e liberação", d: "A seguradora vistoria e autoriza o serviço, do jeito que a apólice prevê." },
-  { t: "Reparo", d: "Com a liberação, o carro entra para o reparo combinado." },
-  { t: "Retirada", d: "Você confere o serviço e leva o carro." },
+  { t: "Abra o sinistro", d: "Avise a seguradora e guarde o número que ela passar." },
+  { t: "Chame a Berger", d: "Mande no WhatsApp o número do sinistro e as fotos do carro." },
+  { t: "Deixe com a gente", d: "Com o serviço liberado pela seguradora, o carro entra para o reparo." },
 ];
+
+/** Logos largos e estreitos com a mesma área, para nenhum parecer maior que o outro. */
+function logoWidth({ width, height }: { width: number; height: number }) {
+  return Math.round(Math.sqrt((3600 * width) / height));
+}
 
 export default function Insurance() {
   return (
-    <section id="seguro" aria-labelledby="seguro-title" className="relative border-t border-line">
-      <div className="carbon absolute inset-0 -z-10 opacity-60" aria-hidden />
-      <div className="mx-auto max-w-[1400px] px-5 py-24 sm:px-8 sm:py-32">
-        <div className="grid gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <p className="label text-signal">Pelo seguro</p>
-            <h2 id="seguro-title" className="display mt-4 text-[clamp(2.2rem,5vw,4.4rem)]">
-              Bateu? A gente conhece o caminho.
+    <section id="seguro" aria-labelledby="seguro-title" className="bg-signal text-ink">
+      <div className="wrap section">
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h2 id="seguro-title" className="title text-[clamp(2rem,4.6vw,4rem)]">
+              Bateu? Atendemos <br className="hidden sm:block" />
+              pelo seguro.
             </h2>
           </div>
-          <div className="lg:col-span-6 lg:col-start-7">
-            <p className="text-lg leading-relaxed text-chalk/80">
-              A Berger atende serviços de grandes seguradoras. Se você vai usar o seguro, o caminho costuma ser este. Na dúvida sobre a sua, pergunte no WhatsApp antes de abrir o sinistro.
-            </p>
-            <p className="mt-3 text-sm text-steel">Cobertura, franquia e autorização são definidas pela sua seguradora e pela sua apólice.</p>
-          </div>
+          <a href={whatsappLink("Olá, Berger! Vou usar o seguro. Vocês atendem a minha seguradora?")} target="_blank" rel="noopener" className="btn btn-ink self-start lg:self-auto">
+            <WhatsIcon /> Perguntar pela minha seguradora
+          </a>
         </div>
 
-        <ol className="relative mt-16 grid gap-0 md:grid-cols-5">
-          <span className="absolute left-[11px] top-3 h-[calc(100%-1.5rem)] w-px bg-line md:left-0 md:top-[11px] md:h-px md:w-full" aria-hidden />
+        <ol className="mt-12 grid gap-8 md:grid-cols-3 md:gap-10">
           {STEPS.map((s, i) => (
-            <li key={s.t} className="relative pb-10 pl-10 md:pb-0 md:pl-0 md:pr-6">
-              <span className="absolute left-0 top-0 grid h-6 w-6 place-items-center border border-signal bg-ink font-mono text-[11px] text-signal md:relative">
-                {i + 1}
+            <li key={s.t} className="reveal flex gap-4 border-t-2 border-ink pt-5">
+              <span className="title text-2xl" aria-hidden>
+                {i + 1}.
               </span>
-              <h3 className="mt-0 text-lg font-semibold md:mt-5">{s.t}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-chalk/70">{s.d}</p>
+              <div>
+                <h3 className="title text-2xl">{s.t}</h3>
+                <p className="mt-2 max-w-[34ch] text-lg leading-snug">{s.d}</p>
+              </div>
             </li>
           ))}
         </ol>
 
-        <div className="mt-14 flex flex-col gap-6 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between">
-          {site.insurers.length > 0 ? (
-            <ul className="flex flex-wrap items-center gap-x-8 gap-y-4" aria-label="Seguradoras atendidas">
-              {site.insurers.map((ins) =>
-                ins.logo ? (
-                  <li key={ins.name}>
-                    <Image src={ins.logo} alt={ins.name} width={120} height={40} className="h-8 w-auto opacity-80 grayscale" />
-                  </li>
-                ) : (
-                  <li key={ins.name} className="label text-chalk/80">
-                    {ins.name}
-                  </li>
-                ),
-              )}
+        {site.insurers.length > 0 && (
+          <div className="mt-16 sm:mt-20">
+            <h3 className="text-lg font-medium">Seguradoras que atendemos</h3>
+            <ul className="mt-7 flex flex-wrap items-center gap-x-9 gap-y-8 sm:gap-x-12 xl:justify-between xl:gap-x-6">
+              {site.insurers.map((ins) => (
+                <li key={ins.name} className="text-xl font-semibold">
+                  {ins.logo ? <Image src={ins.logo.src} alt={ins.name} width={ins.logo.width} height={ins.logo.height} sizes="200px" style={{ width: logoWidth(ins.logo), height: "auto" }} /> : ins.name}
+                </li>
+              ))}
             </ul>
-          ) : (
-            <p className="text-sm text-steel">Quer saber se atendemos a sua seguradora? É só perguntar.</p>
-          )}
-          <a href={whatsappLink("Olá, Berger! Vou usar o seguro. Vocês atendem a minha seguradora?")} target="_blank" rel="noopener" className="btn-signal shrink-0">
-            Perguntar pela minha seguradora
-          </a>
-        </div>
+          </div>
+        )}
+        <p className="mt-14 text-sm">Cobertura, franquia e autorização são definidas pela sua seguradora e pela sua apólice.</p>
       </div>
     </section>
   );

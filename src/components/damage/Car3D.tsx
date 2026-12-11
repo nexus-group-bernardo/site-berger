@@ -1,37 +1,13 @@
 "use client";
 /* eslint-disable react-hooks/immutability -- R3F: objetos do three.js (material, cores, uniforms, luzes) são mutados por quadro em useFrame, que é o padrão da biblioteca. */
 
-import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { CameraControls, CameraControlsImpl, ContactShadows, Environment, Lightformer, useGLTF } from "@react-three/drei";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { buildCar, type CarBuild } from "./carGeometry";
-import { CAR_MODELS, DRACO_PATH, buildFromModel } from "./carModels";
-import { BodyType, Damage, DamageType, MAX_DAMAGES, PART_IDS, PartId, damageInfo, partIndex } from "./damageData";
-
-export type Ambient = "cabine" | "patio" | "noite";
-
-const AMBIENTS: Record<Ambient, { bg: string; env: number; key: string; keyI: number; rim: string; rimI: number; ring: string; floor: string }> = {
-  cabine: { bg: "#0b0c0e", env: 1.25, key: "#ffffff", keyI: 1.1, rim: "#f4d01c", rimI: 0.0, ring: "#f4d01c", floor: "#0c0d0f" },
-  patio: { bg: "#2b2e33", env: 1.6, key: "#ffe6c4", keyI: 2.2, rim: "#9fc4ff", rimI: 0.4, ring: "#fff3c4", floor: "#2a2d31" },
-  noite: { bg: "#05070d", env: 0.6, key: "#9ab4ff", keyI: 0.7, rim: "#f4d01c", rimI: 2.2, ring: "#f4d01c", floor: "#0a0c12" },
-};
+import type { CarBuild } from "./carGeometry";
+import { Damage, DamageType, MAX_DAMAGES, PART_IDS, PartId, partIndex } from "./damageData";
 
 const TYPE_ID: Record<DamageType, number> = { amassado: 1, arranhao: 2, sem_brilho: 3, trinca: 4 };
-
-export type Car3DProps = {
-  body: BodyType;
-  damages: Damage[];
-  paint: string;
-  ambient: Ambient;
-  focus: PartId | null;
-  focusNonce: number;
-  activeType: DamageType;
-  rotateNonce: { dir: number; n: number };
-  zoomNonce: { dir: number; n: number };
-  onPart: (part: PartId, point: [number, number, number]) => void;
-  onHover: (part: PartId | null) => void;
-};
 
 function useCarMaterial() {
   return useMemo(() => {
@@ -196,13 +172,13 @@ if (vPart > 0.5) {
   }, []);
 }
 
-function Car({ build, damages, paint, hoverPart, selPart, onPart, onHover }: {
+export function Car({ build, damages, paint, hoverPart, selPart, onPart, onHover }: {
   build: CarBuild;
   damages: Damage[];
   paint: string;
   hoverPart: PartId | null;
   selPart: PartId | null;
-  onPart: Car3DProps["onPart"];
+  onPart: (part: PartId, point: [number, number, number]) => void;
   onHover: (p: PartId | null) => void;
 }) {
   const { mat, uniforms } = useCarMaterial();
@@ -310,38 +286,7 @@ function Car({ build, damages, paint, hoverPart, selPart, onPart, onHover }: {
           <meshBasicMaterial color="#ff2b2b" toneMapped={false} side={THREE.DoubleSide} />
         </mesh>
       ))}
-      {damages.slice(0, MAX_DAMAGES).map((d) => (
-        <Marker key={d.id} damage={d} build={build} />
-      ))}
     </group>
-  );
-}
-
-/** Anel de fita no ponto do dano, como a marcação feita na avaliação. */
-function Marker({ damage, build }: { damage: Damage; build: CarBuild }) {
-  const ref = useRef<THREE.Mesh>(null);
-  const t = useRef(0);
-  const { pos, quat } = useMemo(() => {
-    const part = build.parts.get(damage.part);
-    const p = damage.point ? new THREE.Vector3(...damage.point) : part?.center.clone() ?? new THREE.Vector3();
-    // normal aproximada: do eixo central do carro para fora, puxada pela normal da peça
-    const n = part?.normal.clone() ?? new THREE.Vector3(0, 1, 0);
-    const radial = new THREE.Vector3(p.x * 0.15, p.y - 0.7, p.z).normalize();
-    n.lerp(radial, 0.5).normalize();
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
-    return { pos: p.add(n.clone().multiplyScalar(0.012)), quat: q };
-  }, [damage, build]);
-  useFrame((_, dt) => {
-    if (!ref.current || t.current >= 1) return;
-    t.current = Math.min(1, t.current + dt * 3);
-    const e = 1 - Math.pow(1 - t.current, 3);
-    ref.current.scale.setScalar(0.4 + 0.6 * e);
-  });
-  return (
-    <mesh ref={ref} position={pos} quaternion={quat}>
-      <ringGeometry args={[0.1, 0.118, 40]} />
-      <meshBasicMaterial color={damageInfo(damage.type).color} toneMapped={false} side={THREE.DoubleSide} transparent opacity={0.95} />
-    </mesh>
   );
 }
 
@@ -367,226 +312,5 @@ function Wheel({ position, r, side }: { position: THREE.Vector3; r: number; side
         <meshStandardMaterial color="#f4d01c" metalness={0.4} roughness={0.4} />
       </mesh>
     </group>
-  );
-}
-
-function AmbientRig({ ambient }: { ambient: Ambient }) {
-  const { scene } = useThree();
-  const key = useRef<THREE.DirectionalLight>(null);
-  const rim = useRef<THREE.PointLight>(null);
-  const ring = useRef<THREE.MeshBasicMaterial>(null);
-  const floor = useRef<THREE.MeshStandardMaterial>(null);
-  const bg = useMemo(() => new THREE.Color(AMBIENTS.cabine.bg), []);
-  useEffect(() => {
-    scene.background = bg;
-    // o chão some no fundo: sem borda de disco nem linha de horizonte
-    scene.fog = new THREE.Fog(bg, 9, 20);
-    scene.fog.color = bg;
-    return () => {
-      scene.fog = null;
-    };
-  }, [scene, bg]);
-  useFrame((_, dt) => {
-    const a = AMBIENTS[ambient];
-    const k = Math.min(1, dt * 3);
-    bg.lerp(new THREE.Color(a.bg), k);
-    scene.environmentIntensity += (a.env - scene.environmentIntensity) * k;
-    if (key.current) {
-      key.current.color.lerp(new THREE.Color(a.key), k);
-      key.current.intensity += (a.keyI - key.current.intensity) * k;
-    }
-    if (rim.current) {
-      rim.current.color.lerp(new THREE.Color(a.rim), k);
-      rim.current.intensity += (a.rimI - rim.current.intensity) * k;
-    }
-    ring.current?.color.lerp(new THREE.Color(a.ring), k);
-    floor.current?.color.lerp(new THREE.Color(a.floor), k);
-  });
-  return (
-    <>
-      <hemisphereLight args={["#ffffff", "#202226", 0.15]} />
-      <directionalLight ref={key} position={[3, 6, 2]} intensity={1.2} />
-      <pointLight ref={rim} position={[-3.5, 1.2, -2.5]} intensity={0} distance={10} />
-      {/* demarcação da cabine no piso */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.003, 0]}>
-        <ringGeometry args={[3.6, 3.625, 160]} />
-        <meshBasicMaterial ref={ring} color="#f4d01c" toneMapped={false} transparent opacity={0.55} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.001, 0]}>
-        <circleGeometry args={[40, 64]} />
-        <meshStandardMaterial ref={floor} color="#0c0d0f" roughness={0.85} metalness={0} />
-      </mesh>
-    </>
-  );
-}
-
-const FOV = 30;
-/** Câmera da vista geral: ângulo fixo, distância mínima para os 8 cantos da caixa caberem com folga. */
-function frameCar(build: CarBuild, aspect: number) {
-  const g = build.geometry;
-  if (!g.boundingBox) g.computeBoundingBox();
-  const box = g.boundingBox!;
-  const az = THREE.MathUtils.degToRad(36);
-  const el = THREE.MathUtils.degToRad(aspect < 1 ? 13 : 11);
-  const dir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
-  const target = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y * 0.4, 0);
-  const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize().negate();
-  const up = new THREE.Vector3().crossVectors(dir, right).negate().normalize();
-  const tv = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-  const th = tv * aspect;
-  // folga: no topo fica o letreiro "Marcando", embaixo os botões
-  const mH = aspect < 1 ? 0.97 : 0.9;
-  const mV = 0.8;
-  let d = 0;
-  const p = new THREE.Vector3();
-  for (const x of [box.min.x, box.max.x])
-    for (const y of [box.min.y, box.max.y])
-      for (const z of [box.min.z, box.max.z]) {
-        p.set(x, y, z).sub(target);
-        const along = p.dot(dir);
-        d = Math.max(d, Math.abs(p.dot(right)) / (th * mH) + along, Math.abs(p.dot(up)) / (tv * mV) + along);
-      }
-  return { eye: target.clone().add(dir.multiplyScalar(d)), target };
-}
-
-function Rig({ build, focus, focusNonce, rotateNonce, zoomNonce }: {
-  build: CarBuild;
-  focus: PartId | null;
-  focusNonce: number;
-  rotateNonce: { dir: number; n: number };
-  zoomNonce: { dir: number; n: number };
-}) {
-  const ref = useRef<CameraControls>(null);
-  const aspect = useThree((st) => st.size.width / Math.max(1, st.size.height));
-  const coarse = useMemo(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches, []);
-
-  useEffect(() => {
-    const c = ref.current;
-    if (!c) return;
-    // não sequestrar a rolagem: roda do mouse não dá zoom; no toque, 1 dedo rola a página
-    const A = CameraControlsImpl.ACTION;
-    c.mouseButtons.wheel = A.NONE;
-    c.mouseButtons.right = A.NONE;
-    c.mouseButtons.middle = A.NONE;
-    c.touches.one = coarse ? A.NONE : A.TOUCH_ROTATE;
-    c.touches.two = A.TOUCH_DOLLY_ROTATE;
-    c.touches.three = A.NONE;
-  }, [coarse]);
-
-  useEffect(() => {
-    const c = ref.current;
-    if (!c) return;
-    const L = build.spec.L;
-    if (!focus) {
-      // três-quartos de frente, câmera baixa; distância calculada para a caixa do carro caber no quadro
-      const { eye, target } = frameCar(build, aspect);
-      void c.setLookAt(eye.x, eye.y, eye.z, target.x, target.y, target.z, true);
-      return;
-    }
-    const p = build.parts.get(focus);
-    if (!p) return;
-    const n = p.normal.clone();
-    // peça horizontal (capô, teto): olha de lado/frente, não de cima, para o reflexo mostrar o dano
-    const out = new THREE.Vector3(p.center.x, 0, p.center.z * 1.6);
-    if (Math.hypot(n.x, n.z) < 0.5 && out.lengthSq() > 1e-4) n.add(out.normalize().multiplyScalar(0.9));
-    n.y = THREE.MathUtils.clamp(n.y, 0.25, 0.75);
-    n.normalize();
-    const eye = p.center.clone().add(n.multiplyScalar(3.1 * (L / 4.45) * (aspect < 1 ? 1.35 : 1)));
-    eye.y = Math.max(0.5, eye.y + 0.35);
-    void c.setLookAt(eye.x, eye.y, eye.z, p.center.x, p.center.y, p.center.z, true);
-  }, [focus, focusNonce, build, aspect]);
-
-  useEffect(() => {
-    if (rotateNonce.n) void ref.current?.rotate(rotateNonce.dir * (Math.PI / 4), 0, true);
-  }, [rotateNonce]);
-  useEffect(() => {
-    if (zoomNonce.n) void ref.current?.dolly(zoomNonce.dir * 1.0, true);
-  }, [zoomNonce]);
-
-  return (
-    <CameraControls
-      ref={ref}
-      makeDefault
-      minDistance={2.2}
-      maxDistance={16}
-      minPolarAngle={0.25}
-      maxPolarAngle={1.45}
-      smoothTime={0.35}
-      truckSpeed={0}
-    />
-  );
-}
-
-type SceneProps = Car3DProps & { build: CarBuild; hover: PartId | null; setHover: (p: PartId | null) => void };
-
-function Scene({ build, hover, setHover, ...props }: SceneProps) {
-  return (
-    <>
-      <group position={[0, 0, 0]}>
-        <Car build={build} damages={props.damages} paint={props.paint} hoverPart={hover} selPart={props.focus} onPart={props.onPart} onHover={setHover} />
-      </group>
-      <ContactShadows position={[0, 0.002, 0]} opacity={0.85} scale={12} blur={2.2} far={2.5} resolution={1024} frames={1} color="#000000" />
-      <Rig build={build} focus={props.focus} focusNonce={props.focusNonce} rotateNonce={props.rotateNonce} zoomNonce={props.zoomNonce} />
-    </>
-  );
-}
-
-/** Carroceria com modelo importado: suspende enquanto o GLB carrega (o procedural fica no lugar). */
-function ModelScene(props: SceneProps) {
-  const def = CAR_MODELS[props.body]!;
-  const gltf = useGLTF(def.url, DRACO_PATH);
-  const build = useMemo(() => buildFromModel(props.body, gltf.scene), [props.body, gltf.scene]);
-  return <Scene {...props} build={build} />;
-}
-
-export default function Car3D(props: Car3DProps) {
-  const proc = useMemo(() => buildCar(props.body), [props.body]);
-  const [hover, setHover] = useState<PartId | null>(null);
-  useEffect(() => () => proc.geometry.dispose(), [proc]);
-  useEffect(() => {
-    // baixa os modelos assim que o 3D abre, para a troca de carroceria ser imediata
-    for (const m of Object.values(CAR_MODELS)) if (m) useGLTF.preload(m.url, DRACO_PATH);
-  }, []);
-
-  const setH = (p: PartId | null) => {
-    setHover(p);
-    props.onHover(p);
-  };
-  const scene = { ...props, hover, setHover: setH };
-
-  return (
-    <Canvas
-      shadows
-      dpr={[1, 1.75]}
-      camera={{ fov: FOV, position: [5, 2, 5.5], near: 0.1, far: 60 }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
-      style={{ touchAction: "pan-y", cursor: hover ? "crosshair" : "grab" }}
-      aria-hidden
-    >
-      <AmbientRig ambient={props.ambient} />
-      <Environment resolution={512} frames={1}>
-        {/* softbox grande em cima e barras de LED da cabine de inspeção */}
-        <Lightformer form="rect" intensity={1.2} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[7, 10, 1]} />
-        {[-2.6, -0.9, 0.9, 2.6].map((x) => (
-          <Lightformer key={x} form="rect" intensity={5} position={[x, 5, 0]} rotation-x={Math.PI / 2} scale={[0.22, 9, 1]} />
-        ))}
-        {/* faixas nas paredes: desenham as linhas de luz na lateral e nos vidros */}
-        <Lightformer form="rect" intensity={2.6} position={[0, 1.4, 7]} scale={[14, 0.35, 1]} />
-        <Lightformer form="rect" intensity={1.2} position={[0, 2.6, 7]} scale={[14, 0.15, 1]} />
-        <Lightformer form="rect" intensity={2.6} position={[0, 1.4, -7]} rotation-y={Math.PI} scale={[14, 0.35, 1]} />
-        <Lightformer form="rect" intensity={1.2} position={[0, 2.6, -7]} rotation-y={Math.PI} scale={[14, 0.15, 1]} />
-        <Lightformer form="rect" intensity={2} position={[-7, 1.8, 0]} rotation-y={Math.PI / 2} scale={[10, 0.3, 1]} />
-        <Lightformer form="rect" intensity={2} position={[7, 1.8, 0]} rotation-y={-Math.PI / 2} scale={[10, 0.3, 1]} />
-        {/* luz de piso, rebate nas saias */}
-        <Lightformer form="rect" intensity={0.5} position={[0, -1, 0]} rotation-x={-Math.PI / 2} scale={[10, 10, 1]} />
-      </Environment>
-      {CAR_MODELS[props.body] ? (
-        <Suspense key={props.body} fallback={<Scene {...scene} build={proc} />}>
-          <ModelScene {...scene} build={proc} />
-        </Suspense>
-      ) : (
-        <Scene key={props.body} {...scene} build={proc} />
-      )}
-    </Canvas>
   );
 }

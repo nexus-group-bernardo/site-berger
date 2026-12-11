@@ -1,38 +1,27 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #07080a;
-  --color-ink-2: #0d0f12;
+  --color-ink: #0a0b0d;
   --color-ink-3: #15181d;
-  --color-line: #23272e;
-  --color-steel: #8a919c;
-  --color-chalk: #e9ebee;
-  --color-signal: #f4d01c; /* amarelo da logo */
-  --color-signal-deep: #c9a800;
-  --color-tape: #ff5a1f; /* fita de marcação de dano */
+  --color-line: #2a2e35;
+  --color-steel: #9aa1ab;
+  --color-chalk: #f1f2f4;
+  --color-paper: #eceef0;
+  --color-signal: #facc0e; /* amarelo da logo */
 
-  --font-display: var(--font-saira), "Arial Narrow", sans-serif;
   --font-sans: var(--font-saira), system-ui, sans-serif;
-  --font-mono: var(--font-mono-face), ui-monospace, monospace;
 }
 
 html {
   background: var(--color-ink);
   color: var(--color-chalk);
   -webkit-text-size-adjust: 100%;
-}
-
-html.lenis,
-html.lenis body {
-  height: auto;
-}
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 
 body {
   font-family: var(--font-sans);
-  font-variation-settings: "wdth" 100;
 }
 
 ::selection {
@@ -41,139 +30,110 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-signal);
+  outline: 2px solid currentColor;
   outline-offset: 3px;
 }
 
-/* Tipografia de display: Saira esticada, como emblema de porta-malas */
-.display {
-  font-family: var(--font-display);
-  font-variation-settings: "wdth" 125;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  line-height: 0.92;
-  text-transform: uppercase;
-}
-.condensed {
-  font-variation-settings: "wdth" 62;
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: 1360px;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4vw, 3rem);
+  }
+  .section {
+    padding-block: clamp(4rem, 9vw, 7.5rem);
+  }
+  .title {
+    font-variation-settings: "wdth" 112;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 3rem;
+    padding: 0.7rem 1.4rem;
+    border-radius: 999px;
+    font-weight: 650;
+    transition: background-color 0.2s, color 0.2s, transform 0.2s;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn-signal {
+    background: var(--color-signal);
+    color: var(--color-ink);
+  }
+  .btn-signal:hover {
+    background: #ffde4d;
+  }
+  .btn-ink {
+    background: var(--color-ink);
+    color: var(--color-chalk);
+  }
+  .btn-ink:hover {
+    background: #2a2e35;
+  }
+  .btn-glass {
+    background: #33363b;
+    color: var(--color-chalk);
+  }
+  .btn-glass:hover {
+    background: #474b52;
+  }
+  .tag {
+    position: absolute;
+    top: 1rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    pointer-events: none;
+  }
 }
 
-.label {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+/* o toque na vertical continua rolando a página */
+.compare {
+  touch-action: pan-y;
 }
 
-/* Fibra de carbono: trama 2x2 em CSS, sem imagem */
-.carbon {
-  background-color: #0b0c0e;
-  background-image:
-    linear-gradient(27deg, #121417 5px, transparent 5px),
-    linear-gradient(207deg, #121417 5px, transparent 5px),
-    linear-gradient(27deg, #16181c 5px, transparent 5px),
-    linear-gradient(207deg, #16181c 5px, transparent 5px),
-    linear-gradient(90deg, #0e1013 10px, transparent 10px),
-    linear-gradient(#101215 25%, #0c0d10 25%, #0c0d10 50%, transparent 50%, transparent 75%, #131519 75%, #131519);
-  background-position:
-    0 5px,
-    10px 0,
-    0 10px,
-    10px 5px,
-    0 0,
-    0 0;
-  background-size: 20px 20px;
+.hero-in {
+  animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-
-/* Linha de luz de cabine de inspeção */
-.lightbar {
-  height: 2px;
-  background: linear-gradient(90deg, transparent, #fff 12%, #fff 88%, transparent);
-  box-shadow:
-    0 0 12px 2px rgba(255, 255, 255, 0.35),
-    0 0 40px 6px rgba(255, 255, 255, 0.12);
+.swap-in {
+  animation: swap 0.5s ease-out both;
 }
-
-/* Fita de marcação amarela/preta */
-.hazard {
-  background: repeating-linear-gradient(-45deg, var(--color-signal) 0 10px, #111 10px 20px);
+@keyframes rise {
+  from {
+    transform: translateY(28px);
+  }
 }
-
-/* Contorno de texto para numeração grande */
-.outline-num {
-  color: transparent;
-  -webkit-text-stroke: 1px #3a3f47;
+@keyframes swap {
+  from {
+    opacity: 0.35;
+  }
+}
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 90%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+    animation: none !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-@layer components {
-  .btn-ghost {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    border: 1px solid #2e333b;
-    padding: 0.6rem 0.95rem;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-chalk);
-    background: rgba(255, 255, 255, 0.02);
-    transition: border-color 0.15s, background 0.15s, color 0.15s;
-  }
-  .btn-ghost:hover:not(:disabled) {
-    border-color: var(--color-signal);
-    color: var(--color-signal);
-  }
-  .btn-ghost[aria-pressed="true"] {
-    border-color: var(--color-signal);
-    background: rgba(244, 208, 28, 0.1);
-    color: var(--color-signal);
-  }
-  .btn-ghost:disabled {
-    opacity: 0.4;
-  }
-  .btn-signal {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    background: var(--color-signal);
-    color: var(--color-ink);
-    padding: 0.85rem 1.25rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    transition: background 0.15s, transform 0.15s;
-  }
-  .btn-signal:hover {
-    background: #ffe04a;
-  }
-}
-
-/* Linha de luz que acende quando o capítulo entra (CSS puro, sem JS) */
-@supports (animation-timeline: view()) {
-  .chapter-light {
-    animation: light-on linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 60%;
-  }
-  @keyframes light-on {
-    from {
-      transform: scaleX(0);
-      opacity: 0.2;
-    }
-    to {
-      transform: scaleX(1);
-      opacity: 1;
-    }
   }
 }

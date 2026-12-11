@@ -1,12 +1,11 @@
 /**
- * Modelos 3D importados (GLB com Draco) para tipos de carroceria que têm um.
- * Os demais continuam com o carro procedural de carGeometry.ts.
+ * Modelo 3D importado (GLB com Draco).
  *
- * Convenção dos arquivos (feita no Blender antes de exportar):
- *   x = frente, y = cima, z = lado direito; chão em y = 0; emblemas removidos.
+ * Convenção do arquivo (feita por scripts/prepara-bmw.mjs):
+ *   x = frente, y = cima, z = lado direito; chão em y = 0.
  * A pintura é a malha com material "Car Paint"; ela recebe aPart/aMat e o
- * shader de dano. O resto vira "extras" com materiais definidos aqui.
- * Origem e licença de cada arquivo: PENDENCIAS.md. Preparo: scripts/blender/.
+ * shader de dano. "Own ..." mantém o material do arquivo (emblemas). O resto
+ * vira "extras" com materiais definidos aqui. Origem e licença: PENDENCIAS.md.
  */
 import * as THREE from "three";
 import { SPECS, computeParts, type CarBuild } from "./carGeometry";
@@ -20,63 +19,24 @@ type ModelDef = {
   classify: (x: number, y: number, z: number) => PartId;
 };
 
-export const CAR_MODELS: Partial<Record<BodyType, ModelDef>> = {
-  suv: {
-    url: "/models/suv.glb",
-    L: 5.0,
-    W: 1.11,
-    // limites medidos nas peças separadas da malha (capô, portas, para-lamas...)
-    classify(x, y, z) {
-      const side = z < 0 ? "e" : "d";
-      const az = Math.abs(z);
-      if (x > 1.85 && y < 0.82) return "parachoque_diant";
-      if (x < -1.81 && y < 0.67) return "parachoque_tras";
-      if (x < -2.05 || (x < -1.81 && y < 1.02)) return "traseira";
-      if (x > 1.0 && y > 0.91 && az < 0.8) return "capo";
-      if (x > 0.9 && az > 0.68 && y < 1.2) return side === "e" ? "paralama_de" : "paralama_dd";
-      if (x > -0.17 && az > 0.76 && y < 1.21) return side === "e" ? "porta_de" : "porta_dd";
-      if (x > -1.33 && az > 0.76 && y < 1.24) return side === "e" ? "porta_te" : "porta_td";
-      if (x <= -1.33 && az > 0.74 && y < 1.15) return side === "e" ? "lateral_te" : "lateral_td";
-      return "teto";
-    },
-  },
-};
+export const CAR_MODELS: Partial<Record<BodyType, ModelDef>> = {};
 
-// coupé de 2 portas: atrás da porta já é a lateral traseira (não há porta traseira)
+// BMW M3 (G80), sedã de 4 portas
 CAR_MODELS.sedan = {
-  url: "/models/sedan.glb",
-  L: 4.71,
-  W: 1.03,
+  url: "/models/m3.glb",
+  L: 4.8,
+  W: 0.95,
   classify(x, y, z) {
     const side = z < 0 ? "e" : "d";
     const az = Math.abs(z);
-    if (x > 1.95 && y < 0.66) return "parachoque_diant";
-    if (x < -1.62 && y < 0.78) return "parachoque_tras";
-    if (x < -1.7 && y < 1.08) return "traseira";
-    if (x > 0.76 && y > 0.64 && az < 0.84) return "capo";
-    if (x > 0.86 && az > 0.6) return side === "e" ? "paralama_de" : "paralama_dd";
-    if (x > -0.48 && az > 0.7 && y < 0.98) return side === "e" ? "porta_de" : "porta_dd";
-    if (x <= -0.48 && az > 0.6 && y < 0.98) return side === "e" ? "lateral_te" : "lateral_td";
-    return "teto";
-  },
-};
-
-// cabine estendida com meia-porta traseira; a lateral da caçamba é a "lateral traseira"
-CAR_MODELS.picape = {
-  url: "/models/picape.glb",
-  L: 5.32,
-  W: 1.07,
-  classify(x, y, z) {
-    const side = z < 0 ? "e" : "d";
-    const az = Math.abs(z);
-    if (x > 2.05 && y < 0.95) return "parachoque_diant";
-    if (x < -2.3 && y < 0.72 && az < 0.84) return "parachoque_tras";
-    if (x < -2.42) return "traseira";
-    if (x > 1.25 && y > 0.97 && az < 0.8) return "capo";
-    if (x > 1.12 && az > 0.6) return side === "e" ? "paralama_de" : "paralama_dd";
-    if (x > 0.05 && az > 0.58 && y < 1.72) return side === "e" ? "porta_de" : "porta_dd";
-    if (x > -0.5 && az > 0.58 && y < 1.72) return side === "e" ? "porta_te" : "porta_td";
-    if (x <= -0.5 && az > 0.6) return side === "e" ? "lateral_te" : "lateral_td";
+    if (x > 1.95 && y < 0.68) return "parachoque_diant";
+    if (x < -1.9 && y < 0.72) return "parachoque_tras";
+    if (x < -1.85) return "traseira";
+    if (x > 0.75 && y > 0.68 && az < 0.78) return "capo";
+    if (x > 0.85 && az > 0.6) return side === "e" ? "paralama_de" : "paralama_dd";
+    if (x > -0.25 && az > 0.65 && y < 1) return side === "e" ? "porta_de" : "porta_dd";
+    if (x > -1.15 && az > 0.65 && y < 1) return side === "e" ? "porta_te" : "porta_td";
+    if (az > 0.6 && y < 1.05) return side === "e" ? "lateral_te" : "lateral_td";
     return "teto";
   },
 };
@@ -140,7 +100,7 @@ export function buildFromModel(body: BodyType, scene: THREE.Object3D): CarBuild 
       paintGeos.push(geo);
       return;
     }
-    const mesh = new THREE.Mesh(geo, M[name] ?? M["Black metal"]);
+    const mesh = new THREE.Mesh(geo, name.startsWith("Own ") ? m.material : (M[name] ?? M["Black metal"]));
     extras.add(mesh);
   });
 
