@@ -97,6 +97,21 @@ body {
   }
 }
 
+/* escurece o lado do texto quando a câmera chega nos serviços (--story vem do 3D) */
+.story-shade {
+  opacity: var(--story, 0);
+  background: linear-gradient(to top, var(--color-ink) 30%, rgb(10 11 13 / 0.75) 48%, transparent 66%);
+}
+@media (min-width: 48rem) and (orientation: landscape) {
+  .story-shade {
+    background: linear-gradient(to right, var(--color-ink) 18%, rgb(10 11 13 / 0.7) 36%, transparent 56%);
+  }
+}
+.repair-bar {
+  transform: scaleX(var(--t, 0));
+  transform-origin: left;
+}
+
 /* o toque na vertical continua rolando a página */
 .compare {
   touch-action: pan-y;
@@ -105,17 +120,18 @@ body {
 .hero-in {
   animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.swap-in {
-  animation: swap 0.5s ease-out both;
+/* troca de serviço (versão com imagens) */
+.service-stage {
+  view-transition-name: servico;
+}
+::view-transition-group(servico),
+::view-transition-old(servico),
+::view-transition-new(servico) {
+  animation-duration: 0.45s;
 }
 @keyframes rise {
   from {
     transform: translateY(28px);
-  }
-}
-@keyframes swap {
-  from {
-    opacity: 0.35;
   }
 }
 @supports (animation-timeline: view()) {

@@ -25,13 +25,13 @@ pronto em `src/config/site.ts`; ao preencher, o site mostra o trecho sozinho.
 
 ## Modelo 3D: origem e licença
 
-**BMW M3 Competition G80** (`public/models/m3.glb`, 2 MB)
+**BMW M3 Competition G80** (`public/models/m3.glb`, 2 MB, e `m3-leve.glb`, 1 MB)
 - Origem: [Sketchfab, autor SLBofficial](https://sketchfab.com/3d-models/bmw-m3-competition-g80-0550ac4d2a3846b3bb75370eb8ef84c1), baixado em 11/12/2026.
 - Licença: CC BY 4.0 (gravada no próprio arquivo). Permite uso comercial com
   crédito ao autor. **O crédito está no rodapé e não pode sair** enquanto o
   modelo ou as imagens feitas com ele estiverem no site.
 - Alterações: interior removido, materiais trocados, malha reduzida de 1,6 milhão
-  para 750 mil triângulos, exportado com Draco. Preparo: `scripts/prepara-bmw.mjs`.
+  para 750 mil triângulos (275 mil na versão leve), exportado com Draco. Preparo: `scripts/prepara-bmw.mjs`.
 - **Atenção (decisão do responsável pelo site):** os emblemas da BMW foram mantidos.
   A licença cobre o arquivo 3D, não a marca nem o desenho do carro, que são da BMW.
 - As imagens de `public/hero/`, `public/servicos/` e `src/app/opengraph-image.png`

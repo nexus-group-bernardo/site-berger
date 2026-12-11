@@ -1,13 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+const never = () => () => {};
 
 /** Comparador de arrastar. O controle é um <input type="range">: funciona no toque e no teclado. */
 export default function BeforeAfter({ before, after, name }: { before: string; after: string; name: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const touched = useRef(false);
   const [pos, setPos] = useState(50);
+  // só depois de abrir no navegador: quem vai ver o 3D não baixa estas imagens
+  const client = useSyncExternalStore(never, () => true, () => false);
 
   // ao aparecer, a linha passa sozinha uma vez para mostrar que dá para arrastar
   useEffect(() => {
@@ -38,9 +42,9 @@ export default function BeforeAfter({ before, after, name }: { before: string; a
 
   return (
     <div ref={ref} className="relative aspect-[4/3] w-full select-none overflow-hidden rounded-2xl bg-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-ink">
-      <Image src={after} alt={`Simulação: ${name}, depois do serviço`} fill sizes="(min-width: 1024px) 60vw, 100vw" className="object-cover" />
+      {client && <Image src={after} alt={`Simulação: ${name}, depois do serviço`} fill sizes="(min-width: 1024px) 60vw, 100vw" className="object-cover" />}
       <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
-        <Image src={before} alt={`Simulação: ${name}, antes do serviço`} fill sizes="(min-width: 1024px) 60vw, 100vw" className="object-cover" />
+        {client && <Image src={before} alt={`Simulação: ${name}, antes do serviço`} fill sizes="(min-width: 1024px) 60vw, 100vw" className="object-cover" />}
       </div>
       <span className={`tag left-4 bg-ink/75 text-chalk transition-opacity ${pos < 18 ? "opacity-0" : ""}`}>Antes</span>
       <span className={`tag right-4 bg-signal text-ink transition-opacity ${pos > 82 ? "opacity-0" : ""}`}>Depois</span>

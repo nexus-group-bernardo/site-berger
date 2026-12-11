@@ -13,7 +13,7 @@ export default function Location() {
   return (
     <section id="contato" aria-labelledby="contato-title" className="bg-ink">
       <div className="wrap section grid gap-10 lg:grid-cols-12 lg:gap-14">
-        <div className="lg:col-span-5">
+        <div className="reveal lg:col-span-5">
           <h2 id="contato-title" className="title text-[clamp(2rem,4.6vw,4rem)]">
             Traga o carro.
           </h2>
@@ -55,7 +55,7 @@ export default function Location() {
             ))}
           </dl>
         </div>
-        <div className="relative min-h-[360px] overflow-hidden rounded-2xl bg-ink-3 lg:col-span-7">
+        <div className="reveal relative min-h-[360px] overflow-hidden rounded-2xl bg-ink-3 lg:col-span-7">
           <iframe
             title={`Mapa: ${site.name}`}
             src={`https://www.google.com/maps?q=${q}&output=embed`}

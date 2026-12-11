@@ -1,0 +1,233 @@
+"use client";
+/* eslint-disable react-hooks/immutability -- R3F: câmera, luzes e uniforms do three.js são mutados por quadro em useFrame. */
+
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { ContactShadows, Environment, Lightformer, useGLTF } from "@react-three/drei";
+import { Suspense, useEffect, useMemo, useRef, type RefObject } from "react";
+import * as THREE from "three";
+import type { ServiceId } from "@/config/site";
+import { DRACO_PATH, MODEL_FULL, MODEL_LITE, splitModel } from "./carModel";
+import { createPaint } from "./paintMaterial";
+import { HERO, SHOTS, applyRepair, type Shot } from "./story";
+
+const BG = "#0a0b0d";
+const FOV = 26;
+const { damp, clamp, lerp, smootherstep } = THREE.MathUtils;
+
+/** Giro pedido pelo usuário (arrastar com o dedo ou o mouse) e posição do mouse. */
+export type Control = { drag: number; velocity: number; held: boolean; pointer: number };
+
+type Props = {
+  paint: string;
+  active: boolean;
+  lite: boolean;
+  control: RefObject<Control>;
+  /** elementos dos capítulos na página, na ordem; a rolagem deles conduz a câmera */
+  chapters: RefObject<Map<ServiceId, HTMLElement>>;
+  order: readonly ServiceId[];
+  /** recebe --story (0 na abertura, 1 nos serviços) */
+  stage: RefObject<HTMLElement | null>;
+  onReady: () => void;
+  onFail: () => void;
+};
+
+type Pose = { az: number; el: number; dist: number; at: THREE.Vector3; light: number; ox: number; oy: number };
+
+function pose(shot: Shot, aspect: number, hero: boolean): Pose {
+  const tall = aspect < 1;
+  const at = new THREE.Vector3(...shot.at);
+  const s = new THREE.Spherical().setFromVector3(new THREE.Vector3(...shot.eye).sub(at));
+  const free = hero || tall ? 1 : 0.72;
+  const fit = (shot.wide * (tall && !hero ? 1.12 : 1)) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * aspect * free);
+  return {
+    az: s.theta,
+    el: s.phi,
+    dist: Math.min(23, Math.max(s.radius, fit)),
+    at,
+    light: shot.light,
+    // desloca a imagem (fração da tela) para deixar o texto livre
+    ox: tall ? 0 : hero ? -0.05 : -0.17,
+    oy: hero ? (tall ? -0.1 : -0.16) : tall ? 0.17 : 0,
+  };
+}
+
+function Scene({ paint, lite, control, chapters, order, stage, onReady }: Omit<Props, "active" | "onFail">) {
+  const gltf = useGLTF(lite ? MODEL_LITE : MODEL_FULL, DRACO_PATH);
+  const parts = useMemo(() => splitModel(gltf.scene), [gltf.scene]);
+  // a cor inicial entra no material; as trocas seguintes passam pela animação
+  const first = useRef(paint);
+  const coat = useMemo(() => createPaint(first.current), []); // eslint-disable-line react-hooks/refs -- leitura única, na criação
+  useEffect(() => () => coat.material.dispose(), [coat]);
+
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const size = useThree((s) => s.size);
+  const scene = useThree((s) => s.scene);
+  const invalidate = useThree((s) => s.invalidate);
+  const setDpr = useThree((s) => s.setDpr);
+  const aspect = size.width / Math.max(1, size.height);
+
+  const poses = useMemo(() => [pose(aspect < 1 ? HERO.tall : HERO.wide, aspect, true), ...order.map((id) => pose(SHOTS[id], aspect, false))], [aspect, order]);
+  const now = useRef({ c: 0, t: 0, look: 0, intro: 1, started: false, frames: 0, slow: 0 });
+
+  // só desenha quando algo muda: rolagem, mouse, dedo, cor ou tamanho da tela
+  useEffect(() => {
+    const wake = () => invalidate();
+    window.addEventListener("scroll", wake, { passive: true });
+    window.addEventListener("pointermove", wake, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", wake);
+      window.removeEventListener("pointermove", wake);
+    };
+  }, [invalidate]);
+
+  useEffect(() => {
+    const u = coat.uniforms;
+    if (paint === `#${u.uTo.value.getHexString()}`) return;
+    u.uFrom.value.copy(u.uTo.value);
+    u.uTo.value.set(paint);
+    u.uTint.value = 0;
+    invalidate();
+  }, [paint, coat, invalidate]);
+
+  useFrame((_, delta) => {
+    const s = now.current;
+    const u = coat.uniforms;
+    const dt = Math.min(delta, 0.05);
+    const vh = window.innerHeight;
+
+    // onde a página está: c = 0 na abertura, 1..n em cada serviço; t = reparo do serviço atual
+    let c = 0;
+    let t = 0;
+    for (const id of order) {
+      const r = chapters.current.get(id)?.getBoundingClientRect();
+      if (!r) continue;
+      const arrive = clamp(1 - r.top / vh, 0, 1);
+      c += arrive;
+      if (arrive > 0) t = clamp(-r.top / Math.max(1, r.height - vh), 0, 1);
+      if (arrive === 1 && t === 1) t = 1;
+    }
+    if (!s.started) Object.assign(s, { started: true, c, t });
+    const jump = Math.abs(c - s.c) > 1.5;
+    s.c = damp(s.c, c, jump ? 5 : 9, dt);
+    const index = Math.ceil(s.c - 0.001) - 1; // serviço para o qual a câmera vai (ou onde está)
+    const target = Math.ceil(c - 0.001) - 1;
+    s.t = index === target ? damp(s.t, t, 10, dt) : index < target ? 1 : 0;
+
+    // giro do usuário, com inércia, que some ao sair da abertura
+    const k = control.current;
+    if (!k.held) {
+      k.drag += k.velocity * dt;
+      k.velocity *= Math.exp(-3 * dt);
+    }
+    s.look = damp(s.look, k.pointer, 4, dt);
+    s.intro = damp(s.intro, 0, 1.6, dt);
+    const free = 1 - clamp(s.c, 0, 1);
+
+    const i = clamp(Math.floor(s.c), 0, poses.length - 1);
+    const a = poses[i];
+    const b = poses[Math.min(i + 1, poses.length - 1)];
+    const f = smootherstep(s.c - i, 0, 1);
+    const turn = Math.atan2(Math.sin(k.drag), Math.cos(k.drag)); // volta pelo lado mais curto
+    const az = lerp(a.az, b.az, f) + (turn - s.look * 0.5 + s.intro * 0.55) * (s.c < 1 ? smootherstep(free, 0, 1) : 0) - s.look * 0.06;
+    const el = lerp(a.el, b.el, f);
+    // afasta um pouco no meio do caminho, para a viagem respirar
+    const dist = lerp(a.dist, b.dist, f) * (1 + 0.12 * Math.sin(Math.PI * f));
+    const at = a.at.clone().lerp(b.at, f);
+    camera.position.setFromSphericalCoords(dist, el, az).add(at);
+    camera.lookAt(at);
+    const { width: w, height: h } = size;
+    camera.setViewOffset(w, h, lerp(a.ox, b.ox, f) * w, lerp(a.oy, b.oy, f) * h, w, h);
+    const fog = scene.fog as THREE.Fog;
+    fog.near = dist + 2;
+    fog.far = dist + 13;
+    // os reflexos correm pela lataria conforme o movimento
+    scene.environmentRotation.y = lerp(a.light, b.light, f) + s.look * 0.5 + s.intro * 0.9 + s.t * 0.12;
+
+    const id = index >= 0 ? order[Math.min(index, order.length - 1)] : null;
+    applyRepair(u, id, id ? clamp(s.c - index, 0, 1) : 0, s.t);
+    if (u.uTint.value < 1) u.uTint.value = Math.min(1, u.uTint.value + dt / 1.1);
+
+    stage.current?.style.setProperty("--story", clamp(s.c, 0, 1).toFixed(3));
+    if (id) chapters.current.get(id)?.style.setProperty("--t", s.t.toFixed(3));
+
+    if (++s.frames === 3) onReady();
+    // aparelho lento: reduz a resolução uma vez
+    if (s.frames > 20 && s.slow >= 0) {
+      s.slow = delta > 0.034 && delta < 0.2 ? s.slow + 1 : Math.max(0, s.slow - 1);
+      if (s.slow > 14) {
+        s.slow = -1;
+        setDpr(1);
+      }
+    }
+    const moving = Math.abs(c - s.c) > 0.0005 || Math.abs(t - s.t) > 0.0005 || Math.abs(k.velocity) > 0.005 || Math.abs(k.pointer - s.look) > 0.002 || s.intro > 0.002 || u.uTint.value < 1 || s.frames < 4;
+    if (moving) invalidate();
+  });
+
+  return (
+    <>
+      {parts.paint.map((g) => (
+        <mesh key={g.uuid} geometry={g} material={coat.material} />
+      ))}
+      <primitive object={parts.rest} />
+      <ContactShadows position={[0, 0.002, 0]} opacity={0.9} scale={12} blur={2.2} far={2.5} resolution={512} frames={1} color="#000000" />
+    </>
+  );
+}
+
+function Lights() {
+  return (
+    <>
+      <directionalLight position={[3, 6, 4]} intensity={1.1} />
+      <Environment resolution={512} frames={1}>
+        <Lightformer form="rect" intensity={1.2} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[7, 10, 1]} />
+        {[-2.6, -0.9, 0.9, 2.6].map((x) => (
+          <Lightformer key={x} form="rect" intensity={5} position={[x, 5, 0]} rotation-x={Math.PI / 2} scale={[0.22, 9, 1]} />
+        ))}
+        {[7, -7].map((z) => (
+          <group key={z}>
+            <Lightformer form="rect" intensity={3} position={[0, 1.4, z]} rotation-y={z < 0 ? Math.PI : 0} scale={[14, 0.35, 1]} />
+            <Lightformer form="rect" intensity={1.4} position={[0, 2.6, z]} rotation-y={z < 0 ? Math.PI : 0} scale={[14, 0.15, 1]} />
+            <Lightformer form="rect" intensity={2} position={[z, 1.8, 0]} rotation-y={z < 0 ? Math.PI / 2 : -Math.PI / 2} scale={[10, 0.3, 1]} />
+          </group>
+        ))}
+      </Environment>
+    </>
+  );
+}
+
+/** Sem contexto gráfico a página volta para a versão com imagens. */
+function ContextGuard({ onFail }: { onFail: () => void }) {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    const el = gl.domElement;
+    const lost = () => el.isConnected && onFail();
+    el.addEventListener("webglcontextlost", lost);
+    return () => el.removeEventListener("webglcontextlost", lost);
+  }, [gl, onFail]);
+  return null;
+}
+
+export default function CarStage({ active, onFail, ...scene }: Props) {
+  return (
+    <Canvas
+      dpr={[1, scene.lite ? 1.5 : 1.75]}
+      frameloop={active ? "demand" : "never"}
+      camera={{ fov: FOV, position: [5, 1.75, 7], near: 0.1, far: 60 }}
+      gl={{ antialias: true, powerPreference: "high-performance" }}
+      style={{ pointerEvents: "none" }}
+      aria-hidden
+    >
+      <color attach="background" args={[BG]} />
+      <fog attach="fog" args={[BG, 10, 22]} />
+      <ContextGuard onFail={onFail} />
+      <Lights />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.001, 0]}>
+        <circleGeometry args={[40, 64]} />
+        <meshStandardMaterial color="#0d0e11" roughness={0.8} />
+      </mesh>
+      <Suspense fallback={null}>
+        <Scene {...scene} />
+      </Suspense>
+    </Canvas>
+  );
+}

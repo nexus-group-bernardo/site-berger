@@ -19,12 +19,13 @@ npm run build && npm start
 
 | Seção | Arquivos | Como funciona |
 |---|---|---|
-| Abertura | `components/hero/` | Carro em 3D (R3F) que gira com o mouse e a rolagem e troca de cor. Entra depois do texto; sem WebGL, com economia de dados ou movimento reduzido fica a imagem de `public/hero/`. |
-| Serviços | `sections/Services.tsx`, `sections/BeforeAfter.tsx` | Três serviços com comparador de arrastar. As imagens de `public/servicos/` são simulações em 3D. |
+| Abertura e serviços | `components/showcase/` | O carro em 3D fica preso na tela enquanto a página rola: gira na abertura (arraste) e em cada serviço a câmera vai até a peça e o reparo acontece com a rolagem. |
+| Carro em 3D | `components/car/` | `story.ts`: câmera e danos de cada serviço. `paintMaterial.ts`: pintura, amassado, primer e troca de cor (GLSL). `CarStage.tsx`: a cena. Só desenha quando algo se move. |
+| Serviços com imagens | `sections/Services.tsx`, `sections/BeforeAfter.tsx` | Substitui o 3D sem WebGL, com economia de dados, pouca memória, movimento reduzido ou falha ao carregar. |
 | Seguro, contato | `sections/Insurance.tsx`, `sections/Location.tsx` | Texto e mapa do Google. |
 | Carros marcantes | `sections/Hall.tsx` | Só aparece quando `site.hall` tiver fotos reais. |
 
-O carro usa `components/damage/` (modelo importado e shader de pintura e dano).
+O modelo tem duas versões em `public/models/`: completa (computador) e leve (telas de toque), geradas por `scripts/prepara-bmw.mjs`.
 A versão anterior (polimento interativo, "Mostre onde dói", vista explodida) está no histórico da branch `main`.
 
 ## Teste visual

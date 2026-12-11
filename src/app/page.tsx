@@ -1,6 +1,5 @@
 import Header from "@/components/ui/Header";
-import Hero from "@/components/hero/Hero";
-import Services from "@/components/sections/Services";
+import Showcase from "@/components/showcase/Showcase";
 import Insurance from "@/components/sections/Insurance";
 import Hall from "@/components/sections/Hall";
 import Location from "@/components/sections/Location";
@@ -11,8 +10,7 @@ export default function Home() {
     <>
       <Header />
       <main id="conteudo">
-        <Hero />
-        <Services />
+        <Showcase />
         <Insurance />
         <Hall />
         <Location />

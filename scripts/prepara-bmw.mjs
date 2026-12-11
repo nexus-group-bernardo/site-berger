@@ -4,7 +4,9 @@
 //
 // Precisa de (fora do package.json, só para este preparo):
 //   npm i --no-save @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer draco3dgltf sharp
-// Uso: node scripts/prepara-bmw.mjs <entrada.glb> <saida.glb> [erro]   (erro 0 = malha original)
+// Uso: node scripts/prepara-bmw.mjs <entrada.glb> <saida.glb> [completo|leve]
+//   completo: computador (public/models/m3.glb)
+//   leve: celular (public/models/m3-leve.glb), a lataria é reduzida levando em conta o reflexo
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { dedup, draco, flatten, join, prune, simplifyPrimitive, textureCompress, transformMesh, weld } from "@gltf-transform/functions";
@@ -12,8 +14,9 @@ import { MeshoptSimplifier } from "meshoptimizer";
 import draco3d from "draco3dgltf";
 import sharp from "sharp";
 
-const [src, out, err = "0.0001"] = process.argv.slice(2);
-const error = Number(err);
+const [src, out, modo = "completo"] = process.argv.slice(2);
+const LITE = modo === "leve";
+const error = LITE ? 0.0004 : 0.0001;
 const SCALE = 0.064;
 
 // "Own ..." mantém o material original (cores e imagem dos emblemas)
@@ -70,6 +73,32 @@ function smoothNormals(doc, p) {
   p.setAttribute("NORMAL", doc.createAccessor().setType("VEC3").setArray(N).setBuffer(doc.getRoot().listBuffers()[0]));
 }
 
+/** Reduz até `ratio` sem deformar as normais (é nelas que o reflexo aparece). */
+function simplifyShiny(doc, p, ratio) {
+  const P = p.getAttribute("POSITION").getArray();
+  const N = p.getAttribute("NORMAL").getArray();
+  const I = new Uint32Array(p.getIndices().getArray());
+  const target = Math.floor((I.length * ratio) / 3) * 3;
+  const [idx] = MeshoptSimplifier.simplifyWithAttributes(I, P, 3, N, 3, [1, 1, 1], null, target, 0.01, ["LockBorder"]);
+  // compacta: só os vértices usados
+  const map = new Map();
+  const pos = [];
+  const nor = [];
+  const out = idx.map((v) => {
+    if (!map.has(v)) {
+      map.set(v, map.size);
+      pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+      nor.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]);
+    }
+    return map.get(v);
+  });
+  const buffer = doc.getRoot().listBuffers()[0];
+  const acc = (type, array) => doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
+  p.setAttribute("POSITION", acc("VEC3", new Float32Array(pos)));
+  p.setAttribute("NORMAL", acc("VEC3", new Float32Array(nor)));
+  p.setIndices(acc("SCALAR", out));
+}
+
 await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "draco3d.encoder": await draco3d.createEncoderModule(), "draco3d.decoder": await draco3d.createDecoderModule() });
 const doc = await io.read(src);
@@ -106,8 +135,9 @@ for (const mesh of root.listMeshes())
   for (const p of mesh.listPrimitives()) {
     const name = p.getMaterial().getName();
     const before = p.getIndices().getCount() / 3;
-    if (error && !name.startsWith("Own") && !KEEP.has(name)) simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: 0, error });
+    if (!name.startsWith("Own") && !KEEP.has(name)) simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio: 0, error });
     if (SMOOTH.has(name)) smoothNormals(doc, p);
+    if (LITE && (name === "Car Paint" || name === "Black Glass")) simplifyShiny(doc, p, name === "Car Paint" ? 0.3 : 0.2);
     const after = p.getIndices().getCount() / 3;
     total += after;
     console.log(name.padEnd(24), before, "->", after);

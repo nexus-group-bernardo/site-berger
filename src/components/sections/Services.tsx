@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import BeforeAfter from "./BeforeAfter";
 import { services, whatsappLink, type ServiceId } from "@/config/site";
 
@@ -8,7 +9,9 @@ export default function Services() {
   const [open, setOpen] = useState<ServiceId>(services[0].id);
   const stage = useRef<HTMLDivElement>(null);
   const choose = (id: ServiceId) => {
-    setOpen(id);
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (document.startViewTransition && !calm) document.startViewTransition(() => flushSync(() => setOpen(id)));
+    else setOpen(id);
     // no celular a imagem fica acima da lista: traz de volta se saiu da tela
     const el = stage.current;
     if (el && el.getBoundingClientRect().top < 80) el.scrollIntoView({ block: "start" });
@@ -24,7 +27,7 @@ export default function Services() {
 
         <div className="mt-10 grid gap-8 lg:mt-14 lg:grid-cols-12 lg:gap-14">
           <div ref={stage} className="scroll-mt-4 lg:order-2 lg:col-span-7">
-            <div key={current.id} className="swap-in">
+            <div key={current.id} className="service-stage">
               <BeforeAfter before={current.before} after={current.after} name={current.name} />
             </div>
             <p className="mt-3 text-sm text-ink/65">Simulação em 3D, só para ilustrar o serviço.</p>
