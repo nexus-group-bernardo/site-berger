@@ -20,7 +20,7 @@ npm run build && npm start
 | Seção | Arquivos | Como funciona |
 |---|---|---|
 | Abertura e serviços | `components/showcase/` | O carro em 3D fica preso na tela enquanto a página rola: gira na abertura (arraste) e em cada serviço a câmera vai até a peça e o reparo acontece com a rolagem. |
-| Carro em 3D | `components/car/` | `story.ts`: câmera e danos de cada serviço. `paintMaterial.ts`: pintura, amassado, primer e troca de cor (GLSL). `Studio.tsx`: garagem de detalhamento escura (teto com sextavados de LED, piso quadriculado). `framing.ts`: posiciona o carro no espaço que o texto deixa livre. `CarStage.tsx`: a cena. Só desenha quando algo se move. |
+| Carro em 3D | `components/car/` | `story.ts`: câmera e danos de cada serviço. `paintMaterial.ts`: pintura, amassado, primer e troca de cor (GLSL). `Studio.tsx`: fundo preto e luzes de estúdio refletidas na pintura. `framing.ts`: posiciona o carro no espaço que o texto deixa livre. `CarStage.tsx`: a cena. Só desenha quando algo se move. |
 | Serviços com imagens | `sections/Services.tsx`, `sections/BeforeAfter.tsx` | Substitui o 3D sem WebGL, com economia de dados, pouca memória, movimento reduzido ou falha ao carregar. |
 | Seguro, contato | `sections/Insurance.tsx`, `sections/Location.tsx` | Texto e mapa do Google. |
 | Carros marcantes | `sections/Hall.tsx` | Só aparece quando `site.hall` tiver fotos reais. |

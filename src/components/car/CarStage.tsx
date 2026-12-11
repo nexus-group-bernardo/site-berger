@@ -89,26 +89,15 @@ function Scene({ paint, lite, control, hero, chapters, order, stage, onReady, co
     };
   }, [size, invalidate]);
 
-  // compila os shaders em paralelo, sem travar a página, antes do primeiro quadro.
-  // O reflexo do piso desenha a cena numa imagem à parte, que usa outra versão de cada shader.
+  // compila os shaders em paralelo, sem travar a página, antes do primeiro quadro
   useEffect(() => {
     let alive = true;
     const done = () => alive && onCompiled();
-    const target = new THREE.WebGLRenderTarget(1, 1);
-    const screen = gl.compileAsync(scene, camera);
-    let mirror: Promise<unknown> = Promise.resolve();
-    if (!lite) {
-      gl.setRenderTarget(target);
-      mirror = gl.compileAsync(scene, camera);
-      gl.setRenderTarget(null);
-    }
-    Promise.all([screen, mirror])
-      .then(done, done)
-      .finally(() => target.dispose());
+    gl.compileAsync(scene, camera).then(done, done);
     return () => {
       alive = false;
     };
-  }, [gl, scene, camera, lite, onCompiled]);
+  }, [gl, scene, camera, onCompiled]);
   useEffect(() => {
     if (compiled) invalidate();
   }, [compiled, invalidate]);
@@ -185,8 +174,8 @@ function Scene({ paint, lite, control, hero, chapters, order, stage, onReady, co
     const { width: w, height: h } = size;
     camera.setViewOffset(w, h, lerp(a.ox, b.ox, f) * w, lerp(a.oy, b.oy, f) * h, w, h);
     const fog = scene.fog as THREE.Fog;
-    fog.near = dist + 4;
-    fog.far = dist + 24;
+    fog.near = dist + 2;
+    fog.far = dist + 13;
     // os reflexos correm pela lataria conforme o movimento
     scene.environmentRotation.y = lerp(a.light, b.light, f) + s.look * 0.5 + s.intro * 0.9 + s.t * 0.12;
 
@@ -260,7 +249,7 @@ export default function CarStage({ active, onFail, ...scene }: Props) {
       <fog attach="fog" args={[STUDIO_BG, 10, 22]} />
       <ContextGuard onFail={onFail} />
       <StudioLights />
-      <StudioRoom lite={scene.lite} />
+      <StudioRoom />
       <Suspense fallback={null}>
         <Scene {...scene} compiled={compiled} onCompiled={onCompiled} />
       </Suspense>
