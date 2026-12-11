@@ -14,6 +14,8 @@ const HALF_X = 7.5;
 const HALF_Z = 6.5;
 const HEIGHT = 2.85;
 const SIGNAL = "#facc0e";
+/** O piso passa muito das paredes: no celular a câmera da abertura fica fora da sala. */
+const FLOOR_SIZE = 60;
 
 /** Centros de uma colmeia de sextavados de raio r. */
 function honeycomb(cols: number, rows: number, r: number) {
@@ -119,7 +121,7 @@ function useFloorTexture() {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 8;
     const tile = 0.5; // metros por placa
-    t.repeat.set((HALF_X * 2) / (tile * 2), (HALF_Z * 2) / (tile * 2));
+    t.repeat.setScalar(FLOOR_SIZE / (tile * 2));
     return t;
   }, []);
 }
@@ -164,7 +166,7 @@ export function StudioRoom({ lite }: { lite: boolean }) {
     <>
       <Room glow={2.4} />
       <mesh rotation-x={-Math.PI / 2} position-y={-0.001}>
-        <planeGeometry args={[HALF_X * 2, HALF_Z * 2]} />
+        <planeGeometry args={[FLOOR_SIZE, FLOOR_SIZE]} />
         {lite ? (
           <meshStandardMaterial map={floor} roughness={0.45} metalness={0.1} />
         ) : (
