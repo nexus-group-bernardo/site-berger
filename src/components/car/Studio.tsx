@@ -1,12 +1,14 @@
 "use client";
+/* eslint-disable react-hooks/immutability -- scene.environment do three.js é definido aqui, uma vez, na montagem. */
 /**
  * Garagem de detalhamento escura em volta do carro: teto preto com molduras
  * sextavadas de LED e grupos de colmeia, paredes grafite com faixas de LED
  * (detalhes no amarelo da marca) e piso de placas quadriculadas com brilho.
  * A mesma sala vira o mapa de reflexos da pintura.
  */
-import { Environment, MeshReflectorMaterial } from "@react-three/drei";
-import { useMemo } from "react";
+import { MeshReflectorMaterial } from "@react-three/drei";
+import { createPortal, useThree } from "@react-three/fiber";
+import { useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 
 export const STUDIO_BG = "#0a0b0d";
@@ -142,20 +144,44 @@ function Room({ glow }: { glow: number }) {
   );
 }
 
+/**
+ * Mapa de reflexos: a mesma sala, mais forte, renderizada uma vez já na montagem.
+ * Fica pronto antes de o carro carregar, então os shaders do carro são compilados
+ * uma só vez, já com o reflexo (ver compileAsync em CarStage).
+ */
 export function StudioLights() {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const room = useMemo(() => {
+    const r = new THREE.Scene();
+    r.background = new THREE.Color("#08090b");
+    return r;
+  }, []);
+  useLayoutEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const target = pmrem.fromScene(room, 0, 0.1, 50, { size: 256, position: new THREE.Vector3(0, 1, 0) });
+    pmrem.dispose();
+    scene.environment = target.texture;
+    return () => {
+      if (scene.environment === target.texture) scene.environment = null;
+      target.dispose();
+    };
+  }, [gl, scene, room]);
   return (
     <>
       <directionalLight position={[3, 6, 4]} intensity={1} />
       <hemisphereLight args={["#ffffff", "#202226", 0.8]} />
-      <Environment resolution={512} frames={1}>
-        <color attach="background" args={["#08090b"]} />
-        <ambientLight intensity={0.6} />
-        <Room glow={6} />
-        <mesh rotation-x={-Math.PI / 2}>
-          <planeGeometry args={[HALF_X * 2, HALF_Z * 2]} />
-          <meshBasicMaterial color="#1a1c20" />
-        </mesh>
-      </Environment>
+      {createPortal(
+        <>
+          <ambientLight intensity={0.6} />
+          <Room glow={6} />
+          <mesh rotation-x={-Math.PI / 2}>
+            <planeGeometry args={[HALF_X * 2, HALF_Z * 2]} />
+            <meshBasicMaterial color="#1a1c20" />
+          </mesh>
+        </>,
+        room,
+      )}
     </>
   );
 }

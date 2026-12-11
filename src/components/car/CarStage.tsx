@@ -3,7 +3,7 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, useGLTF } from "@react-three/drei";
-import { Suspense, useEffect, useMemo, useRef, type RefObject } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import type { ServiceId } from "@/config/site";
 import { DRACO_PATH, MODEL_FULL, MODEL_LITE, splitModel } from "./carModel";
@@ -55,7 +55,9 @@ function measure(hero: HTMLElement, chapters: Map<ServiceId, HTMLElement>, order
   return { poses, cuts };
 }
 
-function Scene({ paint, lite, control, hero, chapters, order, stage, onReady }: Omit<Props, "active" | "onFail">) {
+type SceneProps = Omit<Props, "active" | "onFail"> & { compiled: boolean; onCompiled: () => void };
+
+function Scene({ paint, lite, control, hero, chapters, order, stage, onReady, compiled, onCompiled }: SceneProps) {
   const gltf = useGLTF(lite ? MODEL_LITE : MODEL_FULL, DRACO_PATH);
   const parts = useMemo(() => splitModel(gltf.scene), [gltf.scene]);
   // a cor inicial entra no material; as trocas seguintes passam pela animação
@@ -64,6 +66,7 @@ function Scene({ paint, lite, control, hero, chapters, order, stage, onReady }: 
   useEffect(() => () => coat.material.dispose(), [coat]);
 
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const gl = useThree((s) => s.gl);
   const size = useThree((s) => s.size);
   const scene = useThree((s) => s.scene);
   const invalidate = useThree((s) => s.invalidate);
@@ -85,6 +88,30 @@ function Scene({ paint, lite, control, hero, chapters, order, stage, onReady }: 
       alive = false;
     };
   }, [size, invalidate]);
+
+  // compila os shaders em paralelo, sem travar a página, antes do primeiro quadro.
+  // O reflexo do piso desenha a cena numa imagem à parte, que usa outra versão de cada shader.
+  useEffect(() => {
+    let alive = true;
+    const done = () => alive && onCompiled();
+    const target = new THREE.WebGLRenderTarget(1, 1);
+    const screen = gl.compileAsync(scene, camera);
+    let mirror: Promise<unknown> = Promise.resolve();
+    if (!lite) {
+      gl.setRenderTarget(target);
+      mirror = gl.compileAsync(scene, camera);
+      gl.setRenderTarget(null);
+    }
+    Promise.all([screen, mirror])
+      .then(done, done)
+      .finally(() => target.dispose());
+    return () => {
+      alive = false;
+    };
+  }, [gl, scene, camera, lite, onCompiled]);
+  useEffect(() => {
+    if (compiled) invalidate();
+  }, [compiled, invalidate]);
 
   // só desenha quando algo muda: rolagem, mouse, dedo, cor ou tamanho da tela
   useEffect(() => {
@@ -215,12 +242,17 @@ function ContextGuard({ onFail }: { onFail: () => void }) {
 }
 
 export default function CarStage({ active, onFail, ...scene }: Props) {
+  // até os shaders ficarem prontos o canvas não desenha (o primeiro quadro compilaria tudo de uma vez)
+  const [compiled, setCompiled] = useState(false);
+  const onCompiled = useCallback(() => setCompiled(true), []);
   return (
     <Canvas
       dpr={[1, scene.lite ? 1.5 : 1.75]}
-      frameloop={active ? "demand" : "never"}
+      frameloop={active && compiled ? "demand" : "never"}
       camera={{ fov: FOV, position: [5, 1.75, 7], near: 0.1, far: 60 }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
+      // em produção não confere erros de shader: a conferência faz a página esperar cada compilação
+      onCreated={({ gl }) => void (gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production")}
       style={{ pointerEvents: "none" }}
       aria-hidden
     >
@@ -230,7 +262,7 @@ export default function CarStage({ active, onFail, ...scene }: Props) {
       <StudioLights />
       <StudioRoom lite={scene.lite} />
       <Suspense fallback={null}>
-        <Scene {...scene} />
+        <Scene {...scene} compiled={compiled} onCompiled={onCompiled} />
       </Suspense>
     </Canvas>
   );
