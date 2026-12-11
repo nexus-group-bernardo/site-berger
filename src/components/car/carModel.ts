@@ -6,9 +6,7 @@
  */
 import * as THREE from "three";
 
-export const DRACO_PATH = "/draco/";
-export const MODEL_FULL = "/models/m3.glb";
-export const MODEL_LITE = "/models/m3-leve.glb";
+export { DRACO_PATH, MODEL_FULL, MODEL_LITE } from "./paths";
 
 let mats: Record<string, THREE.Material> | null = null;
 function materials() {

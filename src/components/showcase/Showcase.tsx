@@ -8,12 +8,21 @@ import WhatsIcon from "@/components/ui/WhatsIcon";
 import { services, site, whatsappLink, type ServiceId } from "@/config/site";
 import { useMedia } from "@/lib/useMedia";
 import type { Control } from "@/components/car/CarStage";
+import { DRACO_PATH, MODEL_FULL, MODEL_LITE } from "@/components/car/paths";
 import Chapters from "./Chapters";
 import { use3D } from "./use3D";
 
 const CarStage = dynamic(() => import("@/components/car/CarStage"), { ssr: false });
 
 const ORDER: readonly ServiceId[] = services.map((s) => s.id);
+
+const MOTION = "(prefers-reduced-motion: no-preference)";
+const PRELOAD: [string, string][] = [
+  [MODEL_FULL, `(pointer: fine) and ${MOTION}`],
+  [MODEL_LITE, `(pointer: coarse) and ${MOTION}`],
+  [`${DRACO_PATH}draco_wasm_wrapper.js`, MOTION],
+  [`${DRACO_PATH}draco_decoder.wasm`, MOTION],
+];
 
 const PAINTS = [
   { name: "Amarelo", hex: "#f2c500" },
@@ -137,11 +146,15 @@ export default function Showcase() {
 
   return (
     <>
+      {/* modelo e decodificador começam a baixar junto com a página, cada aparelho só o seu */}
+      {PRELOAD.map(([href, media]) => (
+        <link key={href} rel="preload" as="fetch" crossOrigin="anonymous" href={href} media={media} />
+      ))}
       <div ref={track} className="relative bg-ink">
         <div ref={stage} className="sticky top-0 h-lvh overflow-hidden" aria-hidden>
           <Poster />
           {is3D && (
-            <div className={`absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}>
+            <div className={`absolute inset-0 transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}>
               <Guard onFail={onFail}>
                 <CarStage paint={paint} active={active} lite={coarse} control={control} hero={hero} chapters={chapters} order={ORDER} stage={stage} onReady={onReady} onFail={onFail} />
               </Guard>
