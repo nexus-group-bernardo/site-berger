@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Berger Estética Automotiva — site
 
-## Getting Started
+Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · React Three Fiber + drei · GLSL · GSAP ScrollTrigger · Lenis
 
-First, run the development server:
+## Rodar
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Onde mexer
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Dados da empresa**: `src/config/site.ts` (telefone, endereço, serviços, fotos, seguradoras, horários). O que está vazio está listado em `PENDENCIAS.md`.
+- **Seções**: `src/app/page.tsx` monta a página na ordem.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Peças principais
 
-## Learn More
+| Seção | Arquivos | Como funciona |
+|---|---|---|
+| Abertura (porta amassada) | `components/hero/` | WebGL puro. Amassados são gaussianas no mapa de altura; tocar solta uma mola. Só redesenha enquanto há movimento. |
+| Polimento | `components/polish/` | WebGL puro (sem three.js). Grade de polimento → textura; o shader decide riscos, névoa, hologramas e nitidez do reflexo. Riscos têm profundidade. Politriz, partículas, som sintetizado (opcional), cor da pintura, teclado. Fallback 2D sem WebGL. |
+| Mostre onde dói | `components/damage/` | 3D (R3F, carregado só perto da seção e só em aparelho capaz) com modelos importados em sedã, SUV e picape (`carModels.ts`, GLB + Draco em `public/`, preparo em `scripts/blender/`) e carro procedural no hatch, peças clicáveis, dano no shader (amassado afunda a malha, arranhão, sem brilho, trinca), câmera que aproxima, cor e ambiente. Planta 2D em SVG acessível. Pré-OS e mensagem pronta para o WhatsApp. |
+| Um dia na Berger | `sections/DayAtBerger.tsx` | ScrollTrigger com a luz mudando por etapa. Com movimento reduzido vira lista. |
+| Vista explodida | `sections/Exploded.tsx` | Camadas da pintura do para-choque em CSS 3D, separadas pelo scroll. |
 
-To learn more about Next.js, take a look at the following resources:
+## Rolagem e toque
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- No celular, arrastar no polimento e no 3D não trava a página: `touch-action: pan-y`. No polimento há o botão "Travar tela p/ polir"; no 3D, 1 dedo rola a página e 2 dedos giram. A roda do mouse nunca dá zoom no 3D.
+- `prefers-reduced-motion`: sem Lenis, narrativas estáticas, sem partículas.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Testes visuais
 
-## Deploy on Vercel
+Scripts Playwright em `scripts/` (servidor rodando em `:3210` ou passe a URL como 2º argumento):
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+node scripts/shot-polish.mjs  <pasta-saida> [url]
+node scripts/shot-damage.mjs  <pasta-saida> [url]
+node scripts/shot-page.mjs    <pasta-saida> [url]
+node scripts/check-a11y.mjs   <pasta-saida> [url]
+```

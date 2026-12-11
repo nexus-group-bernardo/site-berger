@@ -1,26 +1,179 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-ink: #07080a;
+  --color-ink-2: #0d0f12;
+  --color-ink-3: #15181d;
+  --color-line: #23272e;
+  --color-steel: #8a919c;
+  --color-chalk: #e9ebee;
+  --color-signal: #f4d01c; /* amarelo da logo */
+  --color-signal-deep: #c9a800;
+  --color-tape: #ff5a1f; /* fita de marcação de dano */
+
+  --font-display: var(--font-saira), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-saira), system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, monospace;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html {
+  background: var(--color-ink);
+  color: var(--color-chalk);
+  -webkit-text-size-adjust: 100%;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  font-variation-settings: "wdth" 100;
+}
+
+::selection {
+  background: var(--color-signal);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 3px;
+}
+
+/* Tipografia de display: Saira esticada, como emblema de porta-malas */
+.display {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 125;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+.condensed {
+  font-variation-settings: "wdth" 62;
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Fibra de carbono: trama 2x2 em CSS, sem imagem */
+.carbon {
+  background-color: #0b0c0e;
+  background-image:
+    linear-gradient(27deg, #121417 5px, transparent 5px),
+    linear-gradient(207deg, #121417 5px, transparent 5px),
+    linear-gradient(27deg, #16181c 5px, transparent 5px),
+    linear-gradient(207deg, #16181c 5px, transparent 5px),
+    linear-gradient(90deg, #0e1013 10px, transparent 10px),
+    linear-gradient(#101215 25%, #0c0d10 25%, #0c0d10 50%, transparent 50%, transparent 75%, #131519 75%, #131519);
+  background-position:
+    0 5px,
+    10px 0,
+    0 10px,
+    10px 5px,
+    0 0,
+    0 0;
+  background-size: 20px 20px;
+}
+
+/* Linha de luz de cabine de inspeção */
+.lightbar {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #fff 12%, #fff 88%, transparent);
+  box-shadow:
+    0 0 12px 2px rgba(255, 255, 255, 0.35),
+    0 0 40px 6px rgba(255, 255, 255, 0.12);
+}
+
+/* Fita de marcação amarela/preta */
+.hazard {
+  background: repeating-linear-gradient(-45deg, var(--color-signal) 0 10px, #111 10px 20px);
+}
+
+/* Contorno de texto para numeração grande */
+.outline-num {
+  color: transparent;
+  -webkit-text-stroke: 1px #3a3f47;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer components {
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px solid #2e333b;
+    padding: 0.6rem 0.95rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-chalk);
+    background: rgba(255, 255, 255, 0.02);
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    border-color: var(--color-signal);
+    color: var(--color-signal);
+  }
+  .btn-ghost[aria-pressed="true"] {
+    border-color: var(--color-signal);
+    background: rgba(244, 208, 28, 0.1);
+    color: var(--color-signal);
+  }
+  .btn-ghost:disabled {
+    opacity: 0.4;
+  }
+  .btn-signal {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: var(--color-signal);
+    color: var(--color-ink);
+    padding: 0.85rem 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    transition: background 0.15s, transform 0.15s;
+  }
+  .btn-signal:hover {
+    background: #ffe04a;
+  }
+}
+
+/* Linha de luz que acende quando o capítulo entra (CSS puro, sem JS) */
+@supports (animation-timeline: view()) {
+  .chapter-light {
+    animation: light-on linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 60%;
+  }
+  @keyframes light-on {
+    from {
+      transform: scaleX(0);
+      opacity: 0.2;
+    }
+    to {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+  }
 }
