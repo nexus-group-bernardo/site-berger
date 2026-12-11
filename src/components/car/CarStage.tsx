@@ -7,11 +7,11 @@ import { Suspense, useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import type { ServiceId } from "@/config/site";
 import { DRACO_PATH, MODEL_FULL, MODEL_LITE, splitModel } from "./carModel";
+import { FOV, SIDE, boxIn, contain, focus, type Pose } from "./framing";
 import { createPaint } from "./paintMaterial";
-import { HERO, SHOTS, applyRepair, type Shot } from "./story";
+import { HERO, SHOTS, applyRepair } from "./story";
 
 const BG = "#0a0b0d";
-const FOV = 26;
 const { damp, clamp, lerp, smootherstep } = THREE.MathUtils;
 
 /** Giro pedido pelo usuário (arrastar com o dedo ou o mouse) e posição do mouse. */
@@ -22,6 +22,7 @@ type Props = {
   active: boolean;
   lite: boolean;
   control: RefObject<Control>;
+  hero: RefObject<HTMLElement | null>;
   /** elementos dos capítulos na página, na ordem; a rolagem deles conduz a câmera */
   chapters: RefObject<Map<ServiceId, HTMLElement>>;
   order: readonly ServiceId[];
@@ -31,27 +32,30 @@ type Props = {
   onFail: () => void;
 };
 
-type Pose = { az: number; el: number; dist: number; at: THREE.Vector3; light: number; ox: number; oy: number };
-
-function pose(shot: Shot, aspect: number, hero: boolean): Pose {
-  const tall = aspect < 1;
-  const at = new THREE.Vector3(...shot.at);
-  const s = new THREE.Spherical().setFromVector3(new THREE.Vector3(...shot.eye).sub(at));
-  const free = hero || tall ? 1 : 0.72;
-  const fit = (shot.wide * (tall && !hero ? 1.12 : 1)) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * aspect * free);
-  return {
-    az: s.theta,
-    el: s.phi,
-    dist: Math.min(23, Math.max(s.radius, fit)),
-    at,
-    light: shot.light,
-    // desloca a imagem (fração da tela) para deixar o texto livre
-    ox: tall ? 0 : hero ? -0.05 : -0.17,
-    oy: hero ? (tall ? -0.1 : -0.16) : tall ? 0.17 : 0,
-  };
+/** Mede o texto da página e calcula um enquadramento para a abertura e um para cada serviço. */
+function measure(hero: HTMLElement, chapters: Map<ServiceId, HTMLElement>, order: readonly ServiceId[], w: number, h: number) {
+  const side = window.matchMedia(SIDE).matches;
+  const part = (root: HTMLElement, name: string) => boxIn(root.querySelector<HTMLElement>(`[data-${name}]`)!, root);
+  const intro = part(hero, "intro");
+  const controls = part(hero, "controls");
+  const low = side && h <= 480; // celular deitado: texto à esquerda, carro à direita
+  const free = low
+    ? { left: w * 0.47, right: w * 0.97, top: 84, bottom: controls.top - 4 }
+    : side
+      ? { left: w * 0.14, right: w * 0.94, top: intro.bottom + 12, bottom: controls.bottom - (controls.bottom - controls.top) * 0.35 }
+      : { left: w * 0.04, right: w * 0.96, top: intro.bottom + 12, bottom: controls.top - 10 };
+  const poses: Pose[] = [contain(side ? HERO.wide : HERO.tall, free, w, h)];
+  const cuts = [h];
+  for (const id of order) {
+    const text = part(chapters.get(id)!.querySelector<HTMLElement>("[data-pin]")!, "text");
+    poses.push(focus(SHOTS[id], text, side, w, h));
+    cuts.push(side ? text.right : text.top);
+  }
+  if (side) cuts[0] = cuts[1];
+  return { poses, cuts };
 }
 
-function Scene({ paint, lite, control, chapters, order, stage, onReady }: Omit<Props, "active" | "onFail">) {
+function Scene({ paint, lite, control, hero, chapters, order, stage, onReady }: Omit<Props, "active" | "onFail">) {
   const gltf = useGLTF(lite ? MODEL_LITE : MODEL_FULL, DRACO_PATH);
   const parts = useMemo(() => splitModel(gltf.scene), [gltf.scene]);
   // a cor inicial entra no material; as trocas seguintes passam pela animação
@@ -64,10 +68,23 @@ function Scene({ paint, lite, control, chapters, order, stage, onReady }: Omit<P
   const scene = useThree((s) => s.scene);
   const invalidate = useThree((s) => s.invalidate);
   const setDpr = useThree((s) => s.setDpr);
-  const aspect = size.width / Math.max(1, size.height);
-
-  const poses = useMemo(() => [pose(aspect < 1 ? HERO.tall : HERO.wide, aspect, true), ...order.map((id) => pose(SHOTS[id], aspect, false))], [aspect, order]);
+  const layout = useRef<ReturnType<typeof measure> | null>(null);
   const now = useRef({ c: 0, t: 0, look: 0, intro: 1, started: false, frames: 0, slow: 0 });
+
+  // mede de novo quando a tela muda ou quando a fonte definitiva entra
+  useEffect(() => {
+    layout.current = null;
+    invalidate();
+    let alive = true;
+    void document.fonts.ready.then(() => {
+      if (!alive) return;
+      layout.current = null;
+      invalidate();
+    });
+    return () => {
+      alive = false;
+    };
+  }, [size, invalidate]);
 
   // só desenha quando algo muda: rolagem, mouse, dedo, cor ou tamanho da tela
   useEffect(() => {
@@ -90,6 +107,8 @@ function Scene({ paint, lite, control, chapters, order, stage, onReady }: Omit<P
   }, [paint, coat, invalidate]);
 
   useFrame((_, delta) => {
+    if (!hero.current || chapters.current.size < order.length) return;
+    const { poses, cuts } = (layout.current ??= measure(hero.current, chapters.current, order, size.width, size.height));
     const s = now.current;
     const u = coat.uniforms;
     const dt = Math.min(delta, 0.05);
@@ -103,8 +122,9 @@ function Scene({ paint, lite, control, chapters, order, stage, onReady }: Omit<P
       if (!r) continue;
       const arrive = clamp(1 - r.top / vh, 0, 1);
       c += arrive;
-      if (arrive > 0) t = clamp(-r.top / Math.max(1, r.height - vh), 0, 1);
-      if (arrive === 1 && t === 1) t = 1;
+      // menos o último, cada capítulo tem uma tela a mais: o texto espera parado enquanto some
+      const pinned = r.height - vh * (id === order[order.length - 1] ? 1 : 2);
+      if (arrive > 0) t = clamp(-r.top / Math.max(1, pinned), 0, 1);
     }
     if (!s.started) Object.assign(s, { started: true, c, t });
     const jump = Math.abs(c - s.c) > 1.5;
@@ -148,6 +168,7 @@ function Scene({ paint, lite, control, chapters, order, stage, onReady }: Omit<P
     if (u.uTint.value < 1) u.uTint.value = Math.min(1, u.uTint.value + dt / 1.1);
 
     stage.current?.style.setProperty("--story", clamp(s.c, 0, 1).toFixed(3));
+    stage.current?.style.setProperty("--cut", `${lerp(cuts[i], cuts[Math.min(i + 1, cuts.length - 1)], f).toFixed(1)}px`);
     if (id) chapters.current.get(id)?.style.setProperty("--t", s.t.toFixed(3));
 
     if (++s.frames === 3) onReady();
@@ -159,7 +180,14 @@ function Scene({ paint, lite, control, chapters, order, stage, onReady }: Omit<P
         setDpr(1);
       }
     }
-    const moving = Math.abs(c - s.c) > 0.0005 || Math.abs(t - s.t) > 0.0005 || Math.abs(k.velocity) > 0.005 || Math.abs(k.pointer - s.look) > 0.002 || s.intro > 0.002 || u.uTint.value < 1 || s.frames < 4;
+    const moving =
+      Math.abs(c - s.c) > 0.0005 ||
+      Math.abs(t - s.t) > 0.0005 ||
+      Math.abs(k.velocity) > 0.005 ||
+      Math.abs(k.pointer - s.look) > 0.002 ||
+      s.intro > 0.002 ||
+      u.uTint.value < 1 ||
+      s.frames < 4;
     if (moving) invalidate();
   });
 

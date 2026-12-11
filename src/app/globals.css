@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* texto ao lado do carro (igual a SIDE em components/car/framing.ts) */
+@custom-variant side (@media (min-width: 40rem) and (orientation: landscape));
+
 @theme {
   --color-ink: #0a0b0d;
   --color-ink-3: #15181d;
@@ -97,14 +100,14 @@ body {
   }
 }
 
-/* escurece o lado do texto quando a câmera chega nos serviços (--story vem do 3D) */
+/* fundo liso atrás do texto dos serviços; --story e --cut (onde o texto termina) vêm do 3D */
 .story-shade {
   opacity: var(--story, 0);
-  background: linear-gradient(to top, var(--color-ink) 30%, rgb(10 11 13 / 0.75) 48%, transparent 66%);
+  background: linear-gradient(to bottom, transparent calc(var(--cut, 100%) - 2.5rem), var(--color-ink) var(--cut, 100%));
 }
-@media (min-width: 48rem) and (orientation: landscape) {
+@media (min-width: 40rem) and (orientation: landscape) {
   .story-shade {
-    background: linear-gradient(to right, var(--color-ink) 18%, rgb(10 11 13 / 0.7) 36%, transparent 56%);
+    background: linear-gradient(to right, var(--color-ink) var(--cut, 0%), transparent calc(var(--cut, 0%) + 14vw));
   }
 }
 .repair-bar {

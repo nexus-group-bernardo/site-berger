@@ -40,8 +40,8 @@ class Guard extends Component<{ onFail: () => void; children: ReactNode }, { fai
 /** Cada aparelho baixa só a imagem do seu formato de tela. */
 function Poster() {
   const common = { alt: "", sizes: "100vw", loading: "eager", fetchPriority: "high" } as const;
-  const wide = getImageProps({ ...common, src: "/hero/m3-v2.webp", width: 1920, height: 1080 }).props;
-  const tall = getImageProps({ ...common, src: "/hero/m3-celular-v2.webp", width: 860, height: 1720 }).props;
+  const wide = getImageProps({ ...common, src: "/hero/m3-v3.webp", width: 1920, height: 1080 }).props;
+  const tall = getImageProps({ ...common, src: "/hero/m3-celular-v3.webp", width: 860, height: 1720 }).props;
   return (
     <picture>
       <source media="(orientation: portrait)" srcSet={tall.srcSet} sizes="100vw" />
@@ -61,6 +61,7 @@ export default function Showcase() {
 
   const track = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const hero = useRef<HTMLElement>(null);
   const chapters = useRef(new Map<ServiceId, HTMLElement>());
   const control = useRef<Control>({ drag: 0, velocity: 0, held: false, pointer: 0 });
   const last = useRef({ x: 0, time: 0 });
@@ -81,6 +82,34 @@ export default function Showcase() {
     };
     window.addEventListener("pointermove", move, { passive: true });
     return () => window.removeEventListener("pointermove", move);
+  }, [is3D]);
+
+  // o texto que sai some parado no lugar e o próximo surge depois: as letras nunca cruzam o carro
+  useEffect(() => {
+    if (!is3D) return;
+    const heroEl = hero.current;
+    const clamp = (n: number) => Math.min(1, Math.max(0, n));
+    const fade = () => {
+      const vh = window.innerHeight;
+      const blocks = [heroEl, ...ORDER.map((id) => chapters.current.get(id)?.querySelector<HTMLElement>("[data-text]"))];
+      const arrive = ORDER.map((id) => 1 - (chapters.current.get(id)?.getBoundingClientRect().top ?? vh) / vh);
+      blocks.forEach((el, i) => {
+        if (!el) return;
+        const enter = i === 0 ? 1 : clamp((arrive[i - 1] - 0.78) / 0.2);
+        const leave = i < ORDER.length ? clamp((arrive[i] - 0.03) / 0.27) : 0;
+        const o = enter * (1 - leave);
+        el.style.opacity = o.toFixed(3);
+        el.style.pointerEvents = o < 0.5 ? "none" : "";
+      });
+    };
+    fade();
+    window.addEventListener("scroll", fade, { passive: true });
+    window.addEventListener("resize", fade);
+    return () => {
+      window.removeEventListener("scroll", fade);
+      window.removeEventListener("resize", fade);
+      if (heroEl) Object.assign(heroEl.style, { opacity: "", pointerEvents: "" });
+    };
   }, [is3D]);
 
   // arrastar na abertura gira o carro; na vertical a página continua rolando
@@ -114,7 +143,7 @@ export default function Showcase() {
           {is3D && (
             <div className={`absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}>
               <Guard onFail={onFail}>
-                <CarStage paint={paint} active={active} lite={coarse} control={control} chapters={chapters} order={ORDER} stage={stage} onReady={onReady} onFail={onFail} />
+                <CarStage paint={paint} active={active} lite={coarse} control={control} hero={hero} chapters={chapters} order={ORDER} stage={stage} onReady={onReady} onFail={onFail} />
               </Guard>
             </div>
           )}
@@ -122,17 +151,19 @@ export default function Showcase() {
         </div>
 
         <div className="relative -mt-[100lvh]">
+          <div className={is3D ? "h-[200svh]" : ""}>
           <section
+            ref={hero}
             id="topo"
             aria-labelledby="hero-title"
             onPointerDown={down}
             onPointerMove={move}
             onPointerUp={up}
             onPointerCancel={up}
-            className={`flex min-h-[max(100svh,600px)] flex-col ${is3D ? "touch-pan-y select-none cursor-grab active:cursor-grabbing" : ""}`}
+            className={`flex min-h-svh flex-col ${is3D ? "sticky top-0 touch-pan-y select-none cursor-grab active:cursor-grabbing" : ""}`}
           >
             <div className="wrap flex flex-1 flex-col justify-between pb-8 pt-24 sm:pb-10 sm:pt-[clamp(6rem,13svh,8rem)]">
-              <div className="hero-in">
+              <div data-intro className="hero-in side:[@media(max-height:480px)]:max-w-[44vw]">
                 <h1 id="hero-title" className="title text-[clamp(2.4rem,min(6vw,9.5svh),5.5rem)]">
                   O que a gente puder, <br />
                   <span className="text-signal">a gente repara!</span>
@@ -142,7 +173,7 @@ export default function Showcase() {
                 </p>
               </div>
 
-              <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+              <div data-controls className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
                 <div className="order-2 flex flex-wrap gap-3 sm:order-1">
                   <a href={whatsappLink("Olá, Berger! Vim pelo site e quero um orçamento.")} target="_blank" rel="noopener" className="btn btn-signal">
                     <WhatsIcon /> Pedir orçamento
@@ -167,6 +198,7 @@ export default function Showcase() {
               </div>
             </div>
           </section>
+          </div>
           {is3D && <Chapters refs={chapters} />}
         </div>
       </div>

@@ -10,15 +10,15 @@ import { MAX_MARKS } from "./paintMaterial";
 export type Shot = {
   eye: [number, number, number];
   at: [number, number, number];
-  /** largura, em metros, que precisa caber no espaço livre da tela */
+  /** nos serviços: largura, em metros, que precisa caber no espaço livre da tela */
   wide: number;
   /** giro das luzes refletidas */
   light: number;
 };
 
 export const HERO: { wide: Shot; tall: Shot } = {
-  wide: { eye: [5.1, 1.75, 7.2], at: [0, 0.62, 0], wide: 6.7, light: 0.62 },
-  tall: { eye: [8.3, 1.75, 5.6], at: [0, 0.62, 0], wide: 4.5, light: 0.98 },
+  wide: { eye: [5.1, 1.75, 7.2], at: [0, 0.62, 0], wide: 0, light: 0.62 },
+  tall: { eye: [8.3, 1.75, 5.6], at: [0, 0.62, 0], wide: 0, light: 0.98 },
 };
 
 export const SHOTS: Record<ServiceId, Shot> = {
