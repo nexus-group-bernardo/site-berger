@@ -22,7 +22,7 @@ export type HallEntry = {
 export const site = {
   name: "Berger Estética Automotiva",
   shortName: "Berger",
-  slogan: "O que a gente puder, a gente repara!",
+  slogan: "Seu carro novo de novo.",
 
   /** Domínio definitivo. PENDENTE: troque quando houver. */
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://site-berger.vercel.app",
