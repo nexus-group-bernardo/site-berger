@@ -2,7 +2,7 @@
 /* eslint-disable react-hooks/immutability -- R3F: câmera, luzes e uniforms do three.js são mutados por quadro em useFrame. */
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer, useGLTF } from "@react-three/drei";
+import { ContactShadows, useGLTF } from "@react-three/drei";
 import { Suspense, useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import type { ServiceId } from "@/config/site";
@@ -10,8 +10,8 @@ import { DRACO_PATH, MODEL_FULL, MODEL_LITE, splitModel } from "./carModel";
 import { FOV, SIDE, boxIn, contain, focus, type Pose } from "./framing";
 import { createPaint } from "./paintMaterial";
 import { HERO, SHOTS, applyRepair } from "./story";
+import { STUDIO_BG, StudioLights, StudioRoom } from "./Studio";
 
-const BG = "#0a0b0d";
 const { damp, clamp, lerp, smootherstep } = THREE.MathUtils;
 
 /** Giro pedido pelo usuário (arrastar com o dedo ou o mouse) e posição do mouse. */
@@ -158,8 +158,8 @@ function Scene({ paint, lite, control, hero, chapters, order, stage, onReady }: 
     const { width: w, height: h } = size;
     camera.setViewOffset(w, h, lerp(a.ox, b.ox, f) * w, lerp(a.oy, b.oy, f) * h, w, h);
     const fog = scene.fog as THREE.Fog;
-    fog.near = dist + 2;
-    fog.far = dist + 13;
+    fog.near = dist + 4;
+    fog.far = dist + 24;
     // os reflexos correm pela lataria conforme o movimento
     scene.environmentRotation.y = lerp(a.light, b.light, f) + s.look * 0.5 + s.intro * 0.9 + s.t * 0.12;
 
@@ -202,27 +202,6 @@ function Scene({ paint, lite, control, hero, chapters, order, stage, onReady }: 
   );
 }
 
-function Lights() {
-  return (
-    <>
-      <directionalLight position={[3, 6, 4]} intensity={1.1} />
-      <Environment resolution={512} frames={1}>
-        <Lightformer form="rect" intensity={1.2} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[7, 10, 1]} />
-        {[-2.6, -0.9, 0.9, 2.6].map((x) => (
-          <Lightformer key={x} form="rect" intensity={5} position={[x, 5, 0]} rotation-x={Math.PI / 2} scale={[0.22, 9, 1]} />
-        ))}
-        {[7, -7].map((z) => (
-          <group key={z}>
-            <Lightformer form="rect" intensity={3} position={[0, 1.4, z]} rotation-y={z < 0 ? Math.PI : 0} scale={[14, 0.35, 1]} />
-            <Lightformer form="rect" intensity={1.4} position={[0, 2.6, z]} rotation-y={z < 0 ? Math.PI : 0} scale={[14, 0.15, 1]} />
-            <Lightformer form="rect" intensity={2} position={[z, 1.8, 0]} rotation-y={z < 0 ? Math.PI / 2 : -Math.PI / 2} scale={[10, 0.3, 1]} />
-          </group>
-        ))}
-      </Environment>
-    </>
-  );
-}
-
 /** Sem contexto gráfico a página volta para a versão com imagens. */
 function ContextGuard({ onFail }: { onFail: () => void }) {
   const gl = useThree((s) => s.gl);
@@ -245,14 +224,11 @@ export default function CarStage({ active, onFail, ...scene }: Props) {
       style={{ pointerEvents: "none" }}
       aria-hidden
     >
-      <color attach="background" args={[BG]} />
-      <fog attach="fog" args={[BG, 10, 22]} />
+      <color attach="background" args={[STUDIO_BG]} />
+      <fog attach="fog" args={[STUDIO_BG, 10, 22]} />
       <ContextGuard onFail={onFail} />
-      <Lights />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.001, 0]}>
-        <circleGeometry args={[40, 64]} />
-        <meshStandardMaterial color="#0d0e11" roughness={0.8} />
-      </mesh>
+      <StudioLights />
+      <StudioRoom lite={scene.lite} />
       <Suspense fallback={null}>
         <Scene {...scene} />
       </Suspense>

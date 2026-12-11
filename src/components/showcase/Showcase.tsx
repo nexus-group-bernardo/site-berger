@@ -40,8 +40,8 @@ class Guard extends Component<{ onFail: () => void; children: ReactNode }, { fai
 /** Cada aparelho baixa só a imagem do seu formato de tela. */
 function Poster() {
   const common = { alt: "", sizes: "100vw", loading: "eager", fetchPriority: "high" } as const;
-  const wide = getImageProps({ ...common, src: "/hero/m3-v3.webp", width: 1920, height: 1080 }).props;
-  const tall = getImageProps({ ...common, src: "/hero/m3-celular-v3.webp", width: 860, height: 1720 }).props;
+  const wide = getImageProps({ ...common, src: "/hero/m3-v9.webp", width: 1920, height: 1080 }).props;
+  const tall = getImageProps({ ...common, src: "/hero/m3-celular-v9.webp", width: 860, height: 1720 }).props;
   return (
     <picture>
       <source media="(orientation: portrait)" srcSet={tall.srcSet} sizes="100vw" />
@@ -147,6 +147,7 @@ export default function Showcase() {
               </Guard>
             </div>
           )}
+          <div className="hero-shade absolute inset-0" />
           <div className="story-shade absolute inset-0" />
         </div>
 

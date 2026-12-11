@@ -110,6 +110,16 @@ body {
     background: linear-gradient(to right, var(--color-ink) var(--cut, 0%), transparent calc(var(--cut, 0%) + 14vw));
   }
 }
+/* fundo calmo atrás do título da abertura; some quando a câmera vai para os serviços */
+.hero-shade {
+  opacity: calc(1 - var(--story, 0));
+  background: linear-gradient(to bottom, var(--color-ink) 30%, rgb(10 11 13 / 0.6) 42%, transparent 54%);
+}
+@media (min-width: 40rem) and (orientation: landscape) {
+  .hero-shade {
+    background: radial-gradient(ellipse 72% 52% at 0% 0%, var(--color-ink) 55%, rgb(10 11 13 / 0.6) 75%, transparent);
+  }
+}
 .repair-bar {
   transform: scaleX(var(--t, 0));
   transform-origin: left;
