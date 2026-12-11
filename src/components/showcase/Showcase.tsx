@@ -165,8 +165,8 @@ export default function Showcase() {
             <div className="wrap flex flex-1 flex-col justify-between pb-8 pt-24 sm:pb-10 sm:pt-[clamp(6rem,13svh,8rem)]">
               <div data-intro className="hero-in side:[@media(max-height:480px)]:max-w-[44vw]">
                 <h1 id="hero-title" className="title text-[clamp(2.4rem,min(6vw,9.5svh),5.5rem)]">
-                  O que a gente puder, <br />
-                  <span className="text-signal">a gente repara!</span>
+                  Seu carro novo <br />
+                  <span className="text-signal">de novo.</span>
                 </h1>
                 <p className="mt-4 max-w-[34ch] text-lg text-chalk/80 sm:max-w-none sm:text-xl">
                   Funilaria, martelinho de ouro e estética automotiva no {site.address.district}, em {site.address.city}.
