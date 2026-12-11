@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Logo from "@/components/ui/Logo";
 import { fullAddress, site } from "@/config/site";
 
@@ -11,15 +12,10 @@ export default function Footer() {
           <br />
           {fullAddress()}
           <br />
-          Modelo 3D:{" "}
-          <a href="https://sketchfab.com/3d-models/bmw-m3-competition-g80-0550ac4d2a3846b3bb75370eb8ef84c1" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-chalk">
-            BMW M3 Competition G80
-          </a>
-          , de SLBofficial, adaptado (
-          <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-chalk">
-            CC BY 4.0
-          </a>
-          )
+          {/* leva ao crédito exigido pela licença do modelo 3D (ver PENDENCIAS.md) */}
+          <Link href="/creditos" className="underline underline-offset-2 hover:text-chalk">
+            Créditos
+          </Link>
         </p>
       </div>
     </footer>
