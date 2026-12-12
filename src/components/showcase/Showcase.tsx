@@ -49,8 +49,8 @@ class Guard extends Component<{ onFail: () => void; children: ReactNode }, { fai
 /** Cada aparelho baixa só a imagem do seu formato de tela. */
 function Poster() {
   const common = { alt: "", sizes: "100vw", loading: "eager", fetchPriority: "high" } as const;
-  const wide = getImageProps({ ...common, src: "/hero/m3-v11.webp", width: 1920, height: 1080 }).props;
-  const tall = getImageProps({ ...common, src: "/hero/m3-celular-v11.webp", width: 860, height: 1720 }).props;
+  const wide = getImageProps({ ...common, src: "/hero/m3-v12.webp", width: 1920, height: 1080 }).props;
+  const tall = getImageProps({ ...common, src: "/hero/m3-celular-v12.webp", width: 860, height: 1720 }).props;
   return (
     <picture>
       <source media="(orientation: portrait)" srcSet={tall.srcSet} sizes="100vw" />
@@ -65,8 +65,7 @@ export default function Showcase() {
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [active, setActive] = useState(true);
-  // o carro abre vermelho
-  const [paint, setPaint] = useState(PAINTS[1].hex);
+  const [paint, setPaint] = useState(PAINTS[0].hex);
   const is3D = capable && !failed;
 
   const track = useRef<HTMLDivElement>(null);
